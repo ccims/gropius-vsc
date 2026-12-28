@@ -2,18 +2,18 @@
 
 The extension runs in the extension host of VS Code (`src/extension`, Node) and shows three webviews (`src/webview`, Vue). Both share the types in `src/shared` and the GraphQL types generated into `src/gql`.
 
-| Folder                             | Content                                                                                         |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/extension/services.ts`        | The interfaces the parts of the extension know of each other; `extension.ts` connects them      |
-| `src/extension/auth`               | Sign-in with the OAuth authorization code flow (PKCE), session per server in the secret storage |
-| `src/extension/api`                | GraphQL client                                                                                  |
-| `src/extension/mapping`            | `.gropius.yaml`: which folder belongs to which component; the _Components_ tree                 |
-| `src/extension/artefacts`          | Artefacts in the editor, portable artefact addresses                                            |
-| `src/extension/issues`             | The extension side of the issue list and the issue details, `navigation.ts` connects them       |
-| `src/extension/graph`              | Loads and opens the graphs                                                                      |
-| `src/webview/ui`                   | Components shared by the webviews                                                               |
-| `src/webview/{issues,issue,graph}` | One bundle each                                                                                 |
-| `src/graphql`                      | All queries, checked against `schema.graphql` when the types are generated                      |
+| Folder                             | Content                                                                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/extension/services.ts`        | The interfaces the parts of the extension know of each other; `extension.ts` connects them                                                   |
+| `src/extension/auth`               | Sign-in with the OAuth authorization code flow (PKCE), session per server in an encrypted file all windows share (key in the secret storage) |
+| `src/extension/api`                | GraphQL client                                                                                                                               |
+| `src/extension/mapping`            | `.gropius.yaml`: which folder belongs to which component; the _Components_ tree                                                              |
+| `src/extension/artefacts`          | Artefacts in the editor, portable artefact addresses                                                                                         |
+| `src/extension/issues`             | The extension side of the issue list and the issue details, `navigation.ts` connects them                                                    |
+| `src/extension/graph`              | Loads and opens the graphs                                                                                                                   |
+| `src/webview/ui`                   | Components shared by the webviews                                                                                                            |
+| `src/webview/{issues,issue,graph}` | One bundle each                                                                                                                              |
+| `src/graphql`                      | All queries, checked against `schema.graphql` when the types are generated                                                                   |
 
 ## Rules
 

@@ -55,7 +55,7 @@ it("writes nothing if it is cancelled, the folder is elsewhere or the file has u
     vi.mocked(pickTarget).mockResolvedValue(undefined);
     await mapFolder(mapping, api, uri("a/web"));
     await expect(mapFolder(mapping, api, uri("c"))).rejects.toThrow("Only folders of the workspace");
-    stub.workspace.textDocuments = [{ uri: uri("a/.gropius.yaml"), isDirty: true }];
+    Object.assign(stub.workspace, { textDocuments: [{ uri: uri("a/.gropius.yaml"), isDirty: true }] });
     await expect(mapFolder(mapping, api, uri("a/web"))).rejects.toThrow("a/.gropius.yaml has unsaved changes");
     expect(content("a/.gropius.yaml")).toBe(CONFIG);
 });

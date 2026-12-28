@@ -76,7 +76,9 @@ it("groups by workspace folder", async () => {
 
 it("selects the component of the active editor", async () => {
     const [, second] = await show("a", "b");
-    stub.window.activeTextEditor = { document: { uri: stub.Uri.file(path.join(folder.root, "b/src/x")) } };
+    Object.assign(stub.window, {
+        activeTextEditor: { document: { uri: stub.Uri.file(path.join(folder.root, "b/src/x")) } }
+    });
     editorChanged.fire();
     expect(view.reveal).toHaveBeenLastCalledWith(second.children[0], { select: true, focus: false });
 });
