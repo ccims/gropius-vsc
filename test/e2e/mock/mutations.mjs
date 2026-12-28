@@ -48,6 +48,19 @@ export function createMutations({ entities, add, createIssue, alice }) {
                 })
             };
         },
+        addLabelToIssue({ issue: id, label: labelId }) {
+            const issue = get(id);
+            const label = get(labelId);
+            issue.labels.push(label);
+            label.issues.push(issue);
+            return { addedLabelEvent: event("AddedLabelEvent", issue, { addedLabel: label }) };
+        },
+        addAffectedEntityToIssue({ issue: id, affectedEntity: entityId }) {
+            const issue = get(id);
+            const addedAffectedEntity = get(entityId);
+            issue.affects.push(addedAffectedEntity);
+            return { addedAffectedEntityEvent: event("AddedAffectedEntityEvent", issue, { addedAffectedEntity }) };
+        },
         createIssueComment({ issue: id, body }) {
             const issue = get(id);
             const issueComment = event("IssueComment", issue, {

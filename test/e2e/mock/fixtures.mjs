@@ -31,7 +31,7 @@ export function createFixtures() {
     };
 
     const user = (username, displayName) =>
-        add("GropiusUser", { username, displayName, avatar: "https://example.org/" });
+        add("GropiusUser", { username, displayName, avatar: "https://example.org/", participatedIssues: [] });
     alice = user("alice", "Alice Archer");
     const bob = user("bob", "Bob Builder");
 
@@ -47,6 +47,8 @@ export function createFixtures() {
     const dependsOn = add("IssueRelationType", { name: "Depends on", inverseName: "Required by" });
     const issueTemplate = add("IssueTemplate", {
         name: "Shop issue",
+        isAbstract: false,
+        isDeprecated: false,
         issueTypes,
         issueStates: [open, inProgress, closed],
         issuePriorities: [low, high],
@@ -63,6 +65,8 @@ export function createFixtures() {
         shapeType: "RECT"
     });
 
+    const usedBy = (issues, values) => [...new Set(issues.flatMap(values))];
+
     const component = (id, name, versions) => {
         const result = add("Component", {
             id,
@@ -70,7 +74,12 @@ export function createFixtures() {
             template: componentTemplate,
             labels: [],
             issues: [],
-            artefacts: []
+            artefacts: [],
+            usedIssueTypes: () => usedBy(result.issues, ({ type }) => [type]),
+            usedIssueStates: () => usedBy(result.issues, ({ state }) => [state]),
+            usedIssuePriorities: () => usedBy(result.issues, ({ priority }) => (priority ? [priority] : [])),
+            usedIssueTemplates: () => usedBy(result.issues, ({ template }) => [template]),
+            usedLabels: () => usedBy(result.issues, ({ labels }) => labels)
         });
         result.versions = versions.map(([versionId, version]) =>
             add("ComponentVersion", {
@@ -146,6 +155,7 @@ export function createFixtures() {
         issue.body = add("Body", { body, bodyLastEditedAt: issue.createdAt, bodyLastEditedBy: alice, issue });
         issue.timelineItems = [issue.body];
         issue.issueComments = [];
+        alice.participatedIssues.push(issue);
         trackable.issues.push(issue);
         affects.forEach((version) => version.affectingIssues?.push(issue));
         return issue;
