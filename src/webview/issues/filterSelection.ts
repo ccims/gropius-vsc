@@ -21,3 +21,8 @@ export function toggleOption(selected: FilterOption[], option: FilterOption): Fi
 export function generalOptions(selected: FilterOption[]): FilterOption[] {
     return selected.filter(({ kind }) => kind === "status" || kind === "person");
 }
+
+export const byName = (query: string) => {
+    const text = query.toLowerCase();
+    return ({ name }: { name: string }) => name.toLowerCase().includes(text);
+};

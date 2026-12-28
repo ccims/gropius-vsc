@@ -1,47 +1,40 @@
 <template>
     <div class="scope-bar">
-        <SearchSelect :search="searchComponents" placeholder="Component" @select="selectComponent">
+        <ComponentSelect v-slot="{ open, isOpen }" :current-id="scope.componentId">
+            <button
+                type="button"
+                class="plain part component"
+                title="Show another component"
+                :aria-expanded="isOpen"
+                @click="open"
+            >
+                <span class="ellipsis">{{ scope.componentName }}</span>
+                <span class="codicon codicon-chevron-down" aria-hidden="true"></span>
+            </button>
+        </ComponentSelect>
+        <SearchSelect :search="searchVersions" placeholder="Version" @select="selectVersion">
             <template #trigger="{ open, isOpen }">
                 <button
-                    v-if="scope"
                     type="button"
-                    class="plain part component"
-                    title="Show another component"
+                    class="plain part version"
+                    :class="{ muted: !scope.version }"
+                    title="Only show issues that affect a version"
                     :aria-expanded="isOpen"
                     @click="open"
                 >
-                    <span class="ellipsis">{{ scope.componentName }}</span>
+                    <span class="ellipsis">{{ scope.version?.version ?? allVersions.name }}</span>
                     <span class="codicon codicon-chevron-down" aria-hidden="true"></span>
                 </button>
-                <button v-else type="button" class="choose" @click="open">Choose a Component</button>
             </template>
             <template #item="{ item }">
                 <span class="ellipsis">{{ item.name }}</span>
-                <span v-if="item.id === scope?.componentId" class="codicon codicon-check selected"></span>
+                <span
+                    v-if="item.id === (scope.version?.id ?? allVersions.id)"
+                    class="codicon codicon-check selected"
+                ></span>
             </template>
         </SearchSelect>
-        <template v-if="scope">
-            <SearchSelect :search="searchVersions" placeholder="Version" @select="selectVersion">
-                <template #trigger="{ open, isOpen }">
-                    <button
-                        type="button"
-                        class="plain part version"
-                        :class="{ muted: !scope.version }"
-                        title="Only show issues that affect a version"
-                        :aria-expanded="isOpen"
-                        @click="open"
-                    >
-                        <span class="ellipsis">{{ scope.version?.version ?? "All versions" }}</span>
-                        <span class="codicon codicon-chevron-down" aria-hidden="true"></span>
-                    </button>
-                </template>
-                <template #item="{ item }">
-                    <span class="ellipsis">{{ item.name }}</span>
-                    <span v-if="item.id === (scope.version?.id ?? '')" class="codicon codicon-check selected"></span>
-                </template>
-            </SearchSelect>
-            <span v-if="total !== undefined" class="count" title="Issues that match the filter">{{ total }}</span>
-        </template>
+        <span v-if="total !== undefined" class="count" title="Issues that match the filter">{{ total }}</span>
     </div>
 </template>
 <script setup lang="ts">
@@ -49,28 +42,20 @@ import type { ComponentOption } from "../../shared/issueListApi";
 import type { IssueScope } from "../../shared/issueScope";
 import SearchSelect from "../ui/SearchSelect.vue";
 import { client } from "./client";
+import ComponentSelect from "./ComponentSelect.vue";
+import { byName } from "./filterSelection";
 
-const props = defineProps<{ scope: IssueScope | undefined; total: number | undefined }>();
+const props = defineProps<{ scope: IssueScope; total: number | undefined }>();
 
-const matches = (query: string) => (option: ComponentOption) => option.name.toLowerCase().includes(query.toLowerCase());
-
-async function searchComponents(query: string): Promise<ComponentOption[]> {
-    return (await client.api.components()).filter(matches(query));
-}
+const allVersions = { id: "", name: "All versions" };
 
 async function searchVersions(query: string): Promise<ComponentOption[]> {
-    const versions = await client.api.versions(props.scope!.componentId);
-    return [{ id: "", name: "All versions" }, ...versions.map(({ id, version }) => ({ id, name: version }))].filter(
-        matches(query)
-    );
-}
-
-function selectComponent({ id, name }: ComponentOption): void {
-    void client.api.setScope({ componentId: id, componentName: name });
+    const versions = await client.api.versions(props.scope.componentId);
+    return [allVersions, ...versions.map(({ id, version }) => ({ id, name: version }))].filter(byName(query));
 }
 
 function selectVersion({ id, name }: ComponentOption): void {
-    const { componentId, componentName } = props.scope!;
+    const { componentId, componentName } = props.scope;
     void client.api.setScope({ componentId, componentName, version: id ? { id, version: name } : undefined });
 }
 </script>
@@ -107,11 +92,6 @@ function selectVersion({ id, name }: ComponentOption): void {
 
 .version {
     flex-shrink: 2;
-}
-
-.choose {
-    flex: 1;
-    margin-top: 4px;
 }
 
 .count {

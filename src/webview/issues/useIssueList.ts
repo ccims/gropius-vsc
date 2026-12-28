@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, watch } from "vue";
+import { ref, shallowRef, watch } from "vue";
 import type { IssueListItem, IssueRequest } from "../../shared/issueListApi";
 import type { IssueScope } from "../../shared/issueScope";
 import { useAction } from "../ui/useAction";
@@ -17,7 +17,7 @@ export function useIssueList(scope: () => IssueScope | undefined) {
     const hasMore = ref(false);
     /** Whether the issues belong to the current scope */
     const loaded = ref(false);
-    /** Increases with everything that starts the list from the top again */
+    /** Increases whenever the list starts from the top again */
     const generation = ref(0);
     let lastRequest = 0;
 
@@ -48,9 +48,9 @@ export function useIssueList(scope: () => IssueScope | undefined) {
         loaded.value = true;
     }
 
-    async function restart(): Promise<void> {
-        await load(0, PAGE);
+    function restart(): Promise<void> {
         generation.value++;
+        return load(0, PAGE);
     }
 
     /** Everything that is loaded, so the position in the list stays the same */
@@ -62,21 +62,16 @@ export function useIssueList(scope: () => IssueScope | undefined) {
         }
     }
 
-    watch(
-        scope,
-        (current, previous) => {
-            if (JSON.stringify(current) !== JSON.stringify(previous)) {
-                issues.value = [];
-                total.value = undefined;
-                hasMore.value = false;
-                loaded.value = false;
-                error.value = undefined;
-                void restart();
-            }
-        },
-        { immediate: true }
-    );
-    watch([() => saved.filter, () => saved.sort], () => void restart(), { deep: true });
+    const scopeKey = () => JSON.stringify(scope());
+    watch(scopeKey, () => {
+        issues.value = [];
+        total.value = undefined;
+        hasMore.value = false;
+        loaded.value = false;
+        error.value = undefined;
+    });
+    // a new component also changes the filter, that is only one request
+    watch(() => scopeKey() + JSON.stringify([saved.filter, saved.sort]), restart, { immediate: true });
     let timer: ReturnType<typeof setTimeout> | undefined;
     watch(search, () => {
         clearTimeout(timer);
@@ -90,7 +85,7 @@ export function useIssueList(scope: () => IssueScope | undefined) {
         loaded,
         loading: running,
         error,
-        generation: computed(() => generation.value),
+        generation,
         reload,
         loadMore
     };

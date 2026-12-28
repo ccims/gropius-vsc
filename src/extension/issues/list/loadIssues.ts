@@ -1,10 +1,10 @@
 import { IssueListDocument, IssueListSearchDocument } from "../../../gql/graphql";
 import type { IssueFilterInput } from "../../../gql/graphql";
 import type { IssuePage, IssueRequest } from "../../../shared/issueListApi";
+import { searchQuery } from "../../mapping/searchQuery";
 import { GropiusApiError } from "../../services";
 import type { GropiusApi } from "../../services";
 import { issueFilter, issueOrder } from "./issueQuery";
-import { searchQuery } from "./searchQuery";
 
 const hasPriority: IssueFilterInput = { priority: { value: { gte: Number.MIN_SAFE_INTEGER } } };
 

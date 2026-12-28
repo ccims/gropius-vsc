@@ -40,8 +40,8 @@ const users = computed(() => [...new Map(props.issue.assignments.nodes.map(({ us
 .issue-row {
     display: flex;
     align-items: flex-start;
-    gap: 6px;
-    padding: 4px 8px;
+    gap: 4px;
+    padding: 4px 8px 4px 5px;
     cursor: pointer;
 }
 

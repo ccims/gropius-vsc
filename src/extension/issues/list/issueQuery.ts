@@ -8,21 +8,11 @@ export function issueFilter({ version }: IssueScope, options: FilterOption[], us
     const and = kinds.map((kind) => ({
         or: options.filter((option) => option.kind === kind).map((option) => optionFilter(option, userId))
     }));
-    if (version) {
-        and.push(affectsVersion(version.id));
-    }
-    // the server refuses an empty list
-    return and.length > 0 ? { and } : {};
-}
-
-/** Also an issue of one of the interfaces of the version affects it */
-function affectsVersion(versionId: string): { or: IssueFilterInput[] } {
-    const id = { eq: versionId };
     return {
-        or: [
-            { affects: { any: { id } } },
-            { affects: { any: { isInterfaceAnd: { interfaceDefinition: { componentVersion: { id } } } } } }
-        ]
+        // the server refuses an empty list
+        ...(and.length > 0 && { and }),
+        // the same issues the component tree counts, also those that affect the whole component or an interface
+        ...(version && { aggregatedBy: { any: { relationPartner: { id: { eq: version.id } } } } })
     };
 }
 

@@ -109,6 +109,7 @@ import { fieldInput } from "../ui/templatedField";
 import { useAction } from "../ui/useAction";
 import { client } from "./client";
 import { applyTemplate, toNewIssue } from "./draft";
+import { byName } from "./filterSelection";
 import { saved } from "./savedState";
 import type { Draft } from "./savedState";
 import TemplatedFields from "./TemplatedFields.vue";
@@ -155,7 +156,7 @@ async function load(): Promise<void> {
 const hasLabel = (label: LabelOption) => draft.value.labels.some(({ id }) => id === label.id);
 
 async function searchLabels(query: string): Promise<LabelOption[]> {
-    return options.value!.labels.filter(({ name }) => name.toLowerCase().includes(query.toLowerCase()));
+    return options.value!.labels.filter(byName(query));
 }
 
 function toggleLabel(label: LabelOption): void {

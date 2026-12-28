@@ -19,12 +19,15 @@ export class IssueListView implements vscode.WebviewViewProvider, vscode.Disposa
         private readonly services: Services,
         private readonly scope: ListedScope
     ) {
-        const { issues } = services;
+        const { issues, mapping } = services;
         const sendShown = () => this.connection?.send("shown", this.shown());
+        const sendChanged = (issueId?: string) => this.connection?.send("issueChanged", { issueId });
         this.subscriptions = [
             scope.onDidChange(sendShown),
             issues.onDidChangeCurrentIssue(sendShown),
-            issues.onDidChangeIssue((issueId) => this.connection?.send("issueChanged", { issueId }))
+            issues.onDidChangeIssue(sendChanged),
+            // also fired by the command that refreshes everything
+            mapping.onDidChange(() => sendChanged())
         ];
     }
 

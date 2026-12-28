@@ -1,8 +1,8 @@
 <template>
     <NewIssueForm v-if="saved.draft" :key="saved.draft.scope.componentId" v-model="saved.draft" @close="closeDraft" />
     <div v-show="!saved.draft" class="view">
-        <ScopeBar :scope="scope" :total="total" />
         <template v-if="scope">
+            <ScopeBar :scope="scope" :total="total" />
             <FilterBar v-model:search="search" :component-id="scope.componentId" />
             <div class="progress" :class="{ active: loading }"></div>
             <ErrorMessage class="error" :message="error">
@@ -16,24 +16,24 @@
                 :current-issue-id="currentIssueId"
                 @end-reached="loadMore"
             />
-            <div v-else-if="loaded && !error" class="empty muted">
-                <template v-if="search.trim() || saved.filter.length > 0">
-                    <span>No issues match the search and the filter.</span>
-                    <button type="button" class="secondary" @click="showAll">Show All</button>
-                </template>
-                <template v-else>
-                    <span>There are no issues yet.</span>
-                    <button type="button" @click="startDraft(scope)">New Issue</button>
-                </template>
+            <div v-else-if="loaded && !error" class="empty">
+                <span class="muted">{{ emptyText }}</span>
+                <button v-if="isFiltered" type="button" class="secondary" @click="showAll">Clear Filter</button>
+                <button v-if="scope.version" type="button" class="secondary" @click="showAllVersions">
+                    Show All Versions
+                </button>
+                <button v-if="!isFiltered && !scope.version" type="button" @click="startDraft(scope)">New Issue</button>
             </div>
         </template>
+        <ChooseComponent v-else-if="isLoaded" />
     </div>
 </template>
 <script setup lang="ts">
-import { nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import type { Shown } from "../../shared/issueListApi";
 import type { IssueScope } from "../../shared/issueScope";
 import ErrorMessage from "../ui/ErrorMessage.vue";
+import ChooseComponent from "./ChooseComponent.vue";
 import { client } from "./client";
 import FilterBar from "./FilterBar.vue";
 import { generalOptions } from "./filterSelection";
@@ -43,11 +43,18 @@ import { saved } from "./savedState";
 import ScopeBar from "./ScopeBar.vue";
 import { useIssueList } from "./useIssueList";
 
+const isLoaded = ref(false);
 const scope = ref<IssueScope>();
 const currentIssueId = ref<string>();
 const list = useTemplateRef("list");
 
 const { search, issues, total, loaded, loading, error, generation, reload, loadMore } = useIssueList(() => scope.value);
+
+const isFiltered = computed(() => search.value.trim() !== "" || saved.filter.length > 0);
+const emptyText = computed(() => {
+    const where = scope.value?.version ? `affect version ${scope.value.version.version}` : "exist";
+    return isFiltered.value ? `No matching issues ${where}.` : `No issues ${where} yet.`;
+});
 
 function show(shown: Shown): void {
     if (shown.scope && shown.scope.componentId !== saved.componentId) {
@@ -57,6 +64,7 @@ function show(shown: Shown): void {
     }
     scope.value = shown.scope;
     currentIssueId.value = shown.currentIssueId;
+    isLoaded.value = true;
 }
 
 function startDraft(draftScope: IssueScope): void {
@@ -83,10 +91,12 @@ function showAll(): void {
     saved.filter = [];
 }
 
-watch(generation, async () => {
-    await nextTick();
-    list.value?.scrollToTop();
-});
+function showAllVersions(): void {
+    const { componentId, componentName } = scope.value!;
+    void client.api.setScope({ componentId, componentName });
+}
+
+watch(generation, () => list.value?.scrollToTop());
 
 client.on("shown", show);
 client.on("newIssue", startDraft);

@@ -27,7 +27,7 @@
                 </template>
             </SearchSelect>
             <label class="sort" :title="`Sort by ${sortNames[saved.sort.field].toLowerCase()}`">
-                <span class="codicon codicon-list-ordered" aria-hidden="true"></span>
+                <span class="codicon codicon-sort-precedence" aria-hidden="true"></span>
                 <select v-model="saved.sort.field" aria-label="Sort by" :disabled="isSearching">
                     <option v-for="(name, field) in sortNames" :key="field" :value="field">{{ name }}</option>
                 </select>
@@ -93,10 +93,9 @@ const direction = computed(() => {
 async function searchOptions(query: string): Promise<FilterOption[]> {
     const options = [...generalFilters, ...(await client.api.filterOptions(props.componentId))];
     const words = query.toLowerCase().split(/\s+/);
-    return options.filter(({ kind, name }) => {
-        const text = `${kindNames[kind] ?? ""} ${name}`.toLowerCase();
-        return words.every((word) => text.includes(word));
-    });
+    return options.filter(({ kind, name }) =>
+        words.every((word) => name.toLowerCase().includes(word) || kindNames[kind]?.toLowerCase().startsWith(word))
+    );
 }
 </script>
 <style scoped>
