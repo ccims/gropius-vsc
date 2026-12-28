@@ -74,7 +74,9 @@ function html(webview: vscode.Webview, script: vscode.Uri, title: string, imageS
         `script-src 'nonce-${nonce}'`,
         `style-src ${webview.cspSource} 'unsafe-inline'`,
         `font-src ${webview.cspSource} data:`,
-        `img-src ${[webview.cspSource, "data:", "blob:", "https:", ...imageSources].join(" ")}`
+        `img-src ${[webview.cspSource, "data:", "blob:", "https:", ...imageSources].join(" ")}`,
+        "form-action 'none'",
+        "base-uri 'none'"
     ].join("; ");
     return `<!DOCTYPE html>
 <html lang="en">
@@ -82,11 +84,16 @@ function html(webview: vscode.Webview, script: vscode.Uri, title: string, imageS
         <meta charset="UTF-8" />
         <meta http-equiv="Content-Security-Policy" content="${policy}" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>${title}</title>
+        <title>${escapeHtml(title)}</title>
     </head>
     <body>
         <div id="app"></div>
         <script nonce="${nonce}" src="${webview.asWebviewUri(script)}"></script>
     </body>
 </html>`;
+}
+
+/** A title can be the one of an issue, which anybody may have written */
+function escapeHtml(text: string): string {
+    return text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 }
