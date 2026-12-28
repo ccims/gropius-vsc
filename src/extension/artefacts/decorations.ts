@@ -12,7 +12,9 @@ export class ArtefactDecorations implements vscode.Disposable {
     private readonly highlight = vscode.window.createTextEditorDecorationType({
         isWholeLine: true,
         rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
-        backgroundColor: new vscode.ThemeColor("editor.rangeHighlightBackground")
+        // the colour of themes for highlighted ranges is a bright yellow in light ones, too much for permanent marks
+        light: { backgroundColor: "#0000000a" },
+        dark: { backgroundColor: "#ffffff0b" }
     });
     private readonly openRuler = rulerDecoration(openColor);
     private readonly closedRuler = rulerDecoration(closedColor);
