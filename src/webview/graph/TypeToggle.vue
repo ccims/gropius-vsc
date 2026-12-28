@@ -19,7 +19,7 @@ const title = computed(() => `Show issues of type ${props.type.name}`);
     height: 22px;
     min-height: 0;
     padding: 0;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 5px;
     background: none;
     color: var(--vscode-icon-foreground);
@@ -30,6 +30,7 @@ const title = computed(() => `Show issues of type ${props.type.name}`);
 }
 
 .type-toggle[aria-pressed="true"] {
+    border-color: var(--vscode-inputOption-activeBorder, transparent);
     background: var(--vscode-inputOption-activeBackground);
     color: var(--vscode-inputOption-activeForeground);
 }

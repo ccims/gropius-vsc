@@ -67,11 +67,6 @@ function toggleType(name: string) {
     background: var(--vscode-editorWidget-background);
 }
 
-/* the background alone is not visible in themes with high contrast */
-.toolbar > [aria-pressed="true"] {
-    box-shadow: inset 0 0 0 1px var(--vscode-inputOption-activeBorder, transparent);
-}
-
 .separator {
     margin: 3px 2px;
     border-left: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, currentColor));

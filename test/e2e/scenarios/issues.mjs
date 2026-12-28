@@ -101,5 +101,25 @@ export default [
             await window.pick("Dark theme");
             await window.quickInput.waitFor({ state: "hidden" });
         }
+    },
+    {
+        name: "a version in the workspace graph shows its issues in the list",
+        only: "mock",
+        async run({ window, signIn }) {
+            await signIn();
+            await window.expandView("Issues");
+            await window.view("Components").getByText("Shop frontend").first().waitFor();
+            await window.runCommand("Gropius: Show Workspace Graph");
+            const graph = await window.webview("graph");
+            await graph
+                .locator('[data-element][aria-label^="Shop frontend 2.0"]')
+                .locator("span", { hasText: "Shop frontend" })
+                .click();
+            const issues = await window.webview("issues");
+            await issues.getByText("Checkout button does nothing").waitFor();
+            assert.equal(await issues.locator(".issue-row").count(), 1, "only the issues of the version");
+            await issues.getByTitle("Only show issues that affect a version").getByText("2.0").waitFor();
+            await window.screenshot("graph-to-issues");
+        }
     }
 ];
