@@ -1,0 +1,44 @@
+# Architecture
+
+The extension runs in the extension host of VS Code (`src/extension`, Node) and shows three webviews (`src/webview`, Vue). Both share the types in `src/shared` and the GraphQL types generated into `src/gql`.
+
+| Folder                             | Content                                                                                         |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/extension/services.ts`        | The interfaces the parts of the extension know of each other; `extension.ts` connects them      |
+| `src/extension/auth`               | Sign-in with the OAuth authorization code flow (PKCE), session per server in the secret storage |
+| `src/extension/api`                | GraphQL client                                                                                  |
+| `src/extension/mapping`            | `.gropius.yaml`: which folder belongs to which component; the _Components_ tree                 |
+| `src/extension/artefacts`          | Artefacts in the editor, portable artefact addresses                                            |
+| `src/extension/issues`             | The extension side of the issue list and the issue details, `navigation.ts` connects them       |
+| `src/extension/graph`              | Loads and opens the graphs                                                                      |
+| `src/webview/ui`                   | Components shared by the webviews                                                               |
+| `src/webview/{issues,issue,graph}` | One bundle each                                                                                 |
+| `src/graphql`                      | All queries, checked against `schema.graphql` when the types are generated                      |
+
+## Rules
+
+- **Queries** only exist in `src/graphql/*.graphql`; one file per part. `npm run codegen` generates the documents and types. Follow connections to their end (or offer to load more) instead of taking the first 100.
+- **Webviews never talk to the server.** They call the extension through `src/shared/rpc.ts`: each view has an interface in `src/shared/<view>Api.ts`, a class of the extension implements it, the webview calls it through `connect()`. A failed call is rejected with a message that can be shown to the user.
+- **After a change of an issue**, the extension calls `issues.issueChanged(id)`; every view that shows it loads it again.
+- **Templates decide**: types, states, priorities, relation types, assignment types and templated fields come from the template of the issue. No name of them is known to the code.
+- **Permissions**: actions the user may not do are not offered (`hasPermission` of the schema).
+- **Markdown** is only rendered by the `Markdown` component, which sanitises it. `v-html` is forbidden everywhere else.
+- **Look**: only the colours, fonts and sizes of the VS Code theme (`--vscode-*`). Little permanent text, explanations are tooltips. Everything works with the keyboard and at a width of 250 px.
+- `any` is forbidden, dates are ISO strings, ids are strings.
+
+## Components of `src/webview/ui`
+
+| Component               | Props, events                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Markdown`              | `source: string`, `resolveImage?(id: string): Promise<string \| undefined>` (for `gropius-attachment:` images), `@open(url)`                                   |
+| `MarkdownEditor`        | `v-model: string`, `resolveImage`, `placeholder`; textarea with a preview                                                                                      |
+| `SearchSelect`          | Popover with a search field to pick an item: `search(query: string): Promise<T[]>`, slots `trigger` (gets `open()`) and `item`, `placeholder`, `@select(item)` |
+| `Section`               | Collapsible section: `title`, `count?`, slot `actions`, `v-model:open`                                                                                         |
+| `IssueIcon`             | `issue: { type: { iconPath }, state: { isOpen }, incomingRelations?, outgoingRelations? }`                                                                     |
+| `IconButton`            | `icon` (codicon name), `title`, `disabled`, `@click`                                                                                                           |
+| `UserChip`, `LabelChip` | `user`, `label`                                                                                                                                                |
+| `useAction()`           | Runs an async action: `{ run, running, error }`; the error is shown by `ErrorMessage`                                                                          |
+
+## Artefact addresses
+
+An artefact stores a URL and optionally a range of lines. The extension writes `gropius-file://<component id>/<path>`, where the path is relative to the folder the component is mapped to. So it is found on every machine that maps the component, wherever the folder is. Artefacts of older versions have an absolute `file://` address: if that file does not exist, the longest end of the path that exists below a mapped folder of the component is used. Other addresses (`https://…`) are opened in the browser.

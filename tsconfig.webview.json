@@ -1,0 +1,16 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "types": [],
+        "experimentalDecorators": true
+    },
+    "include": [
+        "src/webview/**/*.ts",
+        "src/webview/**/*.vue",
+        "src/shared/**/*.ts",
+        "src/gql/**/*.ts",
+        "test/**/*.dom.test.ts"
+    ],
+    "exclude": []
+}
