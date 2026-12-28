@@ -237,12 +237,14 @@
         "keybindings": [
             {
                 "command": "gropius.moveArtefactUp",
-                "key": "alt+shift+up",
+                "key": "ctrl+k alt+up",
+                "mac": "cmd+k alt+up",
                 "when": "editorTextFocus && gropius.artefactAtCursor"
             },
             {
                 "command": "gropius.moveArtefactDown",
-                "key": "alt+shift+down",
+                "key": "ctrl+k alt+down",
+                "mac": "cmd+k alt+down",
                 "when": "editorTextFocus && gropius.artefactAtCursor"
             }
         ],
