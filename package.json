@@ -90,12 +90,14 @@
             "gropius": [
                 {
                     "id": "gropius.components",
+                    "initialSize": 1,
                     "name": "Components",
                     "contextualTitle": "Gropius Components",
                     "icon": "resources/activity-bar.svg"
                 },
                 {
                     "id": "gropius.issues",
+                    "initialSize": 2,
                     "name": "Issues",
                     "type": "webview",
                     "contextualTitle": "Gropius Issues",
@@ -104,6 +106,7 @@
                 },
                 {
                     "id": "gropius.issue",
+                    "initialSize": 3,
                     "name": "Issue Details",
                     "type": "webview",
                     "contextualTitle": "Gropius Issue Details",
