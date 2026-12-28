@@ -48,16 +48,49 @@ export function createMutations({ entities, add, createIssue, alice }) {
                 })
             };
         },
-        createIssueComment({ issue: id, body }) {
+        createIssueComment({ issue: id, body, answers, referencedArtefacts }) {
             const issue = get(id);
             const issueComment = event("IssueComment", issue, {
                 body,
+                answers: answers ? get(answers) : null,
                 bodyLastEditedBy: alice,
-                bodyLastEditedAt: issue.createdAt,
-                referencedArtefacts: []
+                referencedArtefacts: (referencedArtefacts ?? []).map(get)
             });
+            issueComment.bodyLastEditedAt = issueComment.createdAt;
             issue.issueComments.push(issueComment);
             return { issueComment };
+        },
+        deleteIssueComment({ id }) {
+            return { issueComment: Object.assign(get(id), { body: "", isDeleted: true }) };
+        },
+        updateBody({ id, body: text }) {
+            const body = get(id);
+            return { body: Object.assign(body, { body: text, bodyLastEditedAt: "2026-02-01T12:00:00Z" }) };
+        },
+        removeLabelFromIssue({ issue: id, label: labelId }) {
+            const issue = get(id);
+            const removedLabel = get(labelId);
+            issue.labels = issue.labels.filter((label) => label !== removedLabel);
+            removedLabel.issues = removedLabel.issues.filter((other) => other !== issue);
+            return { removedLabelEvent: event("RemovedLabelEvent", issue, { removedLabel }) };
+        },
+        createAssignment({ issue: id, user, assignmentType }) {
+            const issue = get(id);
+            const type = assignmentType ? get(assignmentType) : null;
+            const assignment = event("Assignment", issue, { user: get(user), type, initialType: type });
+            issue.assignments.push(assignment);
+            return { assignment };
+        },
+        changeIssueTemplatedField({ issue: id, name, value }) {
+            const issue = get(id);
+            const field = issue.templatedFields.find((field) => field.name === name);
+            const templatedFieldChangedEvent = event("TemplatedFieldChangedEvent", issue, {
+                fieldName: name,
+                oldValue: field.value,
+                newValue: value
+            });
+            field.value = value;
+            return { templatedFieldChangedEvent };
         }
     };
 }

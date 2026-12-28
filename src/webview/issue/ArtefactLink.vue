@@ -3,7 +3,7 @@
         <button
             type="button"
             class="plain"
-            :title="`Open ${artefact.file}`"
+            :title="`Open ${artefact.label}`"
             @click="run(() => api.openArtefact(artefact))"
         >
             <span class="codicon codicon-file-code" aria-hidden="true"></span>
