@@ -46,10 +46,14 @@ export function findIssue(api: GropiusApi): Promise<string | undefined> {
     return new Promise<string | undefined>((resolve) => {
         pick.onDidChangeValue(() => {
             clearTimeout(timer);
+            // the results of a running search are outdated
+            latest++;
+            pick.busy = true;
             timer = setTimeout(() => void search(), SEARCH_DELAY);
         });
         pick.onDidAccept(() => {
-            if (pick.selectedItems.length > 0) {
+            // while it is searching, the items still are the results of the text before
+            if (!pick.busy && pick.selectedItems.length > 0) {
                 resolve(pick.selectedItems[0].issueId);
             }
         });

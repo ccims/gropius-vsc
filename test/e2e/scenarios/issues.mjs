@@ -94,8 +94,11 @@ export default [
         async run({ window, signIn }) {
             await signIn();
             await window.runCommand("Gropius: Open Issue");
-            await window.quickInput.getByText("Payment service answers slowly").waitFor();
-            await window.pick("Dark theme", "dark");
+            const other = window.quickInput.getByText("Payment service answers slowly");
+            await other.waitFor();
+            await window.quickInput.locator("input.input").fill("dark");
+            await other.waitFor({ state: "detached" });
+            await window.pick("Dark theme");
             await window.quickInput.waitFor({ state: "hidden" });
         }
     }
