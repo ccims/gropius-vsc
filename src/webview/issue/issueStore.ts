@@ -1,4 +1,4 @@
-import { ref, shallowRef, watch } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import type { Ref } from "vue";
 import type { HistoryItem, IssueApi, IssueDetails, IssueEvents } from "../../shared/issueApi";
 import type { ExtensionClient } from "../extensionClient";
@@ -14,12 +14,13 @@ export interface IssueStore {
     history: Readonly<Ref<HistoryItem[]>>;
     /** The issue was deleted, or the user may not see it */
     missing: Readonly<Ref<boolean>>;
-    loading: Readonly<Ref<boolean>>;
+    /** Loading or changing the issue */
+    busy: Readonly<Ref<boolean>>;
     /** Why loading failed */
     error: Readonly<Ref<string | undefined>>;
     reload(): void;
-    /** Resolves when nothing is loaded any more */
-    settled(): Promise<void>;
+    /** Changes the shown issue. Resolves to true when the new state is shown. */
+    change(action: (issueId: string) => Promise<void>): Promise<true>;
 }
 
 /** Loads the selected issue, and again whenever it changes */
@@ -30,6 +31,7 @@ export function useIssueStore(client: ExtensionClient<IssueApi, IssueEvents>, vi
     const history = shallowRef<HistoryItem[]>([]);
     const missing = ref(false);
     const { run, running, error } = useAction();
+    const changes = ref(0);
     let current: Promise<void> = Promise.resolve();
     let lastRequest = 0;
 
@@ -47,12 +49,20 @@ export function useIssueStore(client: ExtensionClient<IssueApi, IssueEvents>, vi
         current = load();
     }
 
-    async function settled(): Promise<void> {
-        let awaited;
-        do {
-            awaited = current;
-            await awaited;
-        } while (awaited !== current);
+    async function change(action: (issueId: string) => Promise<void>): Promise<true> {
+        changes.value++;
+        try {
+            await action(issueId.value!);
+            // the extension sent `issueChanged` before it answered, so it is already loaded again, maybe several times
+            let awaited;
+            do {
+                awaited = current;
+                await awaited;
+            } while (awaited !== current);
+            return true;
+        } finally {
+            changes.value--;
+        }
     }
 
     async function load(): Promise<void> {
@@ -84,5 +94,6 @@ export function useIssueStore(client: ExtensionClient<IssueApi, IssueEvents>, vi
     // the view may have been hidden when the issue was selected
     void api.currentIssueId().then(show);
 
-    return { issueId, issue, history, missing, loading: running, error, reload, settled };
+    const busy = computed(() => running.value || changes.value > 0);
+    return { issueId, issue, history, missing, busy, error, reload, change };
 }

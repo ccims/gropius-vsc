@@ -1,13 +1,13 @@
 <template>
-    <main :aria-busy="loading">
-        <div v-if="loading" class="progress" aria-hidden="true"></div>
+    <main :aria-busy="busy">
+        <div v-if="busy" class="progress" aria-hidden="true"></div>
         <ErrorMessage :message="error" class="error">
             <button type="button" class="secondary" @click="store.reload()">Try Again</button>
         </ErrorMessage>
         <!-- another issue starts with new components -->
-        <IssueView v-if="issue" :key="issue.id" :issue="issue" :history="history" v-bind="{ store, api, viewState }" />
+        <IssueView v-if="issue" :key="issue.id" :issue="issue" :history="history" v-bind="{ change, api, viewState }" />
         <p v-else-if="missing" class="muted empty">This issue does not exist any more, or you may not see it.</p>
-        <p v-else-if="!issueId && !loading" class="muted empty">Select an issue in the list to see it here.</p>
+        <p v-else-if="!issueId && !busy" class="muted empty">Select an issue in the list to see it here.</p>
     </main>
 </template>
 <script setup lang="ts">
@@ -22,7 +22,7 @@ const client = connect<IssueApi, IssueEvents>();
 const { api } = client;
 const viewState = useViewState(client.state);
 const store = useIssueStore(client, viewState);
-const { issueId, issue, history, missing, loading, error } = store;
+const { issueId, issue, history, missing, busy, error, change } = store;
 </script>
 <style scoped>
 .empty {

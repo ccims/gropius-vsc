@@ -2,6 +2,7 @@
     <span class="entity" :title="title">
         <span class="codicon" :class="`codicon-${kind.icon}`" role="img" :aria-label="kind.name"></span>
         <span class="ellipsis">{{ entity.name }}</span>
+        <span class="ellipsis detail">{{ entity.kind === "Interface" ? entity.description : kind.name }}</span>
     </span>
 </template>
 <script setup lang="ts">
@@ -17,7 +18,7 @@ const kinds: Record<AffectedEntityKind, { name: string; icon: string }> = {
     Interface: { name: "Interface", icon: "plug" },
     InterfacePart: { name: "Interface part", icon: "symbol-method" },
     InterfaceSpecification: { name: "Interface specification", icon: "symbol-interface" },
-    InterfaceSpecificationVersion: { name: "Version of an interface specification", icon: "layers" }
+    InterfaceSpecificationVersion: { name: "Interface specification version", icon: "layers" }
 };
 
 const kind = computed(() => kinds[props.entity.kind]);
@@ -31,5 +32,12 @@ const title = computed(() =>
     align-items: center;
     gap: 4px;
     max-width: 100%;
+}
+
+.detail {
+    flex: 1 2 0;
+    /* also readable on the selected item of a list */
+    opacity: 0.7;
+    font-size: 0.9em;
 }
 </style>

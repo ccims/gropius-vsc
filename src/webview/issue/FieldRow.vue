@@ -96,7 +96,7 @@ label {
 
 .field > :is(input, select),
 .value {
-    flex: 1 1 110px;
+    flex: 1 1 80px;
     width: auto;
     min-width: 0;
 }

@@ -1,9 +1,7 @@
 <template>
     <div class="issue">
         <IssueHeader class="header" />
-        <DetailsSection id="description" title="Description" class="description">
-            <CommentItem :comment="issue.description" is-description />
-        </DetailsSection>
+        <DescriptionSection class="description" />
         <div class="details">
             <LabelsSection />
             <AssignmentsSection />
@@ -21,8 +19,7 @@ import type { HistoryItem, IssueApi, IssueDetails } from "../../shared/issueApi"
 import AffectedSection from "./AffectedSection.vue";
 import ArtefactsSection from "./ArtefactsSection.vue";
 import AssignmentsSection from "./AssignmentsSection.vue";
-import CommentItem from "./CommentItem.vue";
-import DetailsSection from "./DetailsSection.vue";
+import DescriptionSection from "./DescriptionSection.vue";
 import Discussion from "./Discussion.vue";
 import FieldsSection from "./FieldsSection.vue";
 import IssueHeader from "./IssueHeader.vue";
@@ -30,18 +27,18 @@ import LabelsSection from "./LabelsSection.vue";
 import RelationsSection from "./RelationsSection.vue";
 import { cachedImages } from "./cachedImages";
 import { provideIssue } from "./issueContext";
-import type { IssueStore } from "./issueStore";
+import type { IssueContext } from "./issueContext";
 import type { ViewState } from "./viewState";
 
 const props = defineProps<{
     issue: IssueDetails;
     history: HistoryItem[];
-    store: Pick<IssueStore, "settled">;
+    change: IssueContext["change"];
     api: IssueApi;
     viewState: ViewState;
 }>();
 
-const { api, store, viewState } = props;
+const { api, change, viewState } = props;
 
 provideIssue({
     issue: toRef(() => props.issue),
@@ -49,12 +46,7 @@ provideIssue({
     viewState,
     resolveImage: cachedImages((id) => api.image(id)),
     openUrl: (url) => void api.openUrl(url),
-    async change(action) {
-        await action(props.issue.id);
-        // the extension has told the store about the change before it answered
-        await store.settled();
-        return true;
-    }
+    change
 });
 </script>
 <style scoped>

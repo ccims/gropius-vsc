@@ -2,7 +2,7 @@
     <DetailsSection id="artefacts" title="Artefacts" :count="issue.artefacts.length">
         <template v-if="issue.canManage" #actions>
             <IconButton
-                icon="selection"
+                icon="new-file"
                 title="Create an artefact from the selection in the editor"
                 @click="run(() => api.createArtefact())"
             />

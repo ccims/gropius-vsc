@@ -20,6 +20,10 @@ defineProps<{ item: HistoryItem }>();
     font-size: 0.92em;
 }
 
+.entry :deep(.sync-mark) {
+    margin-inline-start: 4px;
+}
+
 .entry :deep(.user-chip) {
     vertical-align: bottom;
 }

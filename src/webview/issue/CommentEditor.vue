@@ -15,11 +15,7 @@
         <div class="buttons">
             <button type="submit" :disabled="running" title="Ctrl+Enter">{{ submitText }}</button>
             <button type="button" class="secondary" :disabled="running" @click="emit('cancel')">Cancel</button>
-            <AddArtefactButton
-                v-if="withArtefacts"
-                :existing="draft.artefacts"
-                @add="draft.artefacts.push($event)"
-            />
+            <AddArtefactButton v-if="withArtefacts" :existing="draft.artefacts" @add="draft.artefacts.push($event)" />
         </div>
     </form>
 </template>

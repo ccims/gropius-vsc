@@ -55,5 +55,7 @@ async function select(element: HTMLSelectElement): Promise<void> {
     max-width: 100%;
     min-height: 22px;
     padding-block: 1px;
+    /* only as wide as the chosen option */
+    field-sizing: content;
 }
 </style>

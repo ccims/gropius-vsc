@@ -38,10 +38,8 @@
         </div>
         <div class="muted info">
             <UserChip :user="issue.createdBy" title="Created by" />
-            <span>created <TimeText :date="issue.createdAt" /></span>
-            <span v-if="issue.lastUpdatedAt !== issue.createdAt">
-                · updated <TimeText :date="issue.lastUpdatedAt" />
-            </span>
+            <span>created <TimeText :date="issue.createdAt" />,</span>
+            <span>updated <TimeText :date="issue.lastUpdatedAt" /></span>
             <SyncMark :source="issue.importedFrom" />
         </div>
         <div class="muted info">

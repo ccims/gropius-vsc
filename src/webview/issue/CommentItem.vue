@@ -1,32 +1,24 @@
 <template>
     <article class="comment" :class="{ framed: !isDescription }">
-        <header v-if="!isDescription || comment.edited || comment.canEdit" class="muted">
+        <header v-if="!isDescription || comment.edited" class="muted">
             <span class="author">
                 <template v-if="!isDescription">
                     <UserChip :user="comment.createdBy" />
                     <TimeText :date="comment.createdAt" />
                 </template>
-                <span v-if="comment.edited" :title="`${comment.edited.by}, ${absoluteTime(comment.edited.at)}`">
+                <span
+                    v-if="comment.edited && !comment.isDeleted"
+                    :title="`${comment.edited.by}, ${absoluteTime(comment.edited.at)}`"
+                >
                     edited
                 </span>
                 <SyncMark v-if="!isDescription" :source="comment.importedFrom" />
             </span>
-            <template v-if="!draft && !comment.isDeleted">
-                <IconButton
-                    v-if="issue.canComment && !isDescription"
-                    icon="reply"
-                    title="Answer"
-                    @click="emit('reply')"
-                />
+            <template v-if="!isDescription && !draft && !comment.isDeleted">
+                <IconButton v-if="issue.canComment" icon="reply" title="Answer" @click="emit('reply')" />
                 <template v-if="comment.canEdit">
                     <IconButton icon="edit" title="Edit" @click="edit" />
-                    <IconButton
-                        v-if="!isDescription"
-                        icon="trash"
-                        title="Delete"
-                        :aria-expanded="deleting"
-                        @click="deleting = !deleting"
-                    />
+                    <IconButton icon="trash" title="Delete" :aria-expanded="deleting" @click="deleting = !deleting" />
                 </template>
             </template>
         </header>
@@ -93,9 +85,11 @@ const editor = useTemplateRef("editor");
 const deleting = ref(false);
 const draft = useDraft(viewState, () => draftKeys.comment(props.comment.id));
 
+defineExpose({ edit });
+
 async function edit(): Promise<void> {
     deleting.value = false;
-    draft.value = { text: props.comment.text, base: props.comment.text, artefacts: [...props.comment.artefacts] };
+    draft.value ??= { text: props.comment.text, base: props.comment.text, artefacts: [...props.comment.artefacts] };
     await nextTick();
     editor.value?.focus();
 }

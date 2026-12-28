@@ -40,14 +40,10 @@ export class IssueSearch {
     }
 
     async issues(issueId: string, text: string): Promise<RelatedIssue[]> {
-        const trackables = await issueTrackables(this.services, issueId);
-        const found = text.trim() === "" ? await this.recentIssues(trackables[0]?.id) : await this.issuesByText(text);
-        const own = new Set(trackables.map(({ id }) => id));
-        const isNear = (issue: RelatedIssue) => issue.trackables.some(({ id }) => own.has(id));
-        const others = found
+        const found = await (text.trim() === "" ? this.recentIssues(issueId) : this.issuesByText(text));
+        return found
             .filter(({ id }) => id !== issueId)
             .map((issue) => ({ ...issue, trackables: issue.trackables.nodes }));
-        return [...others.filter(isNear), ...others.filter((issue) => !isNear(issue))];
     }
 
     async affectedEntities(issueId: string, text: string): Promise<AffectedEntity[]> {
@@ -80,11 +76,16 @@ export class IssueSearch {
         return (await this.services.api.query(SearchRelatableIssuesDocument, variables)).searchIssues;
     }
 
-    private async recentIssues(trackable: string | undefined): Promise<DetailsRelatedIssueFragment[]> {
+    /** Those of the component the user is working with */
+    private async recentIssues(issueId: string): Promise<DetailsRelatedIssueFragment[]> {
+        const [trackable] = await issueTrackables(this.services, issueId);
         if (!trackable) {
             return [];
         }
-        const { node } = await this.services.api.query(RecentIssuesOfTrackableDocument, { trackable, count: COUNT });
+        const { node } = await this.services.api.query(RecentIssuesOfTrackableDocument, {
+            trackable: trackable.id,
+            count: COUNT
+        });
         return node && "issues" in node ? node.issues.nodes : [];
     }
 

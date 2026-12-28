@@ -31,6 +31,10 @@ const emit = defineEmits<{ remove: [] }>();
     list-style: none;
 }
 
+.item-row + .item-row {
+    margin-top: 4px;
+}
+
 .content {
     display: flex;
     flex: 1;
