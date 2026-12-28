@@ -1,9 +1,11 @@
-# Change Log
+# Changelog
 
-All notable changes to the "gropius-vsc" extension will be documented in this file.
+## 0.1.0
 
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+The first version that is meant for daily use. It replaces the prototype and works with the current version of Gropius.
 
-## [Unreleased]
-
-- Initial release
+- Server and auth client are settings; you sign in with your own account in the browser, without a client secret.
+- Folders are mapped to components with a command; mistakes in the mapping files are shown in the editor.
+- Issues can be searched, filtered, sorted and created, and edited with comments, labels, assignments, relations and affected components.
+- Artefacts store the path relative to the component, so they are found on every computer.
+- Graphs of the workspace and of a single issue.

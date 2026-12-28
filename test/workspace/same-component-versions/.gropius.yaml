@@ -1,0 +1,6 @@
+# Two versions of the same component side by side
+mappings:
+    - path: "/v1"
+      componentVersion: "9ce85791-9349-447f-8672-a1d874f6a7f8" # Payment Service 1.9.0
+    - path: "/v2"
+      componentVersion: "29d6a6e9-49b4-4f48-8703-5765321facda" # Payment Service 2.0.0

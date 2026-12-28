@@ -1,0 +1,63 @@
+/**
+ * The mutations of the scenarios, only as far as the extension can see their results
+ *
+ * @param {ReturnType<import("./fixtures.mjs").createFixtures>} fixtures
+ * @returns {Record<string, (input: any) => object>}
+ */
+export function createMutations({ entities, add, createIssue, alice }) {
+    const get = (id) => {
+        const entity = entities.get(id);
+        if (!entity) {
+            throw new Error(`Node ${id} does not exist`);
+        }
+        return entity;
+    };
+    /** Adds an event to the timeline of an issue */
+    const event = (type, issue, fields) => {
+        const item = add(type, { issue, createdBy: alice, ...fields });
+        issue.timelineItems.push(item);
+        return item;
+    };
+
+    return {
+        changeIssueTitle({ issue: id, title }) {
+            const issue = get(id);
+            const titleChangedEvent = event("TitleChangedEvent", issue, { oldTitle: issue.title, newTitle: title });
+            issue.title = title;
+            return { titleChangedEvent };
+        },
+        changeIssueState({ issue: id, state }) {
+            const issue = get(id);
+            const stateChangedEvent = event("StateChangedEvent", issue, {
+                oldState: issue.state,
+                newState: get(state)
+            });
+            issue.state = get(state);
+            return { stateChangedEvent };
+        },
+        createIssue({ title, body, type, state, template, templatedFields, trackables: [trackable] }) {
+            return {
+                issue: createIssue({
+                    trackable: get(trackable),
+                    title,
+                    body,
+                    type: get(type),
+                    state: get(state),
+                    template: get(template),
+                    templatedFields
+                })
+            };
+        },
+        createIssueComment({ issue: id, body }) {
+            const issue = get(id);
+            const issueComment = event("IssueComment", issue, {
+                body,
+                bodyLastEditedBy: alice,
+                bodyLastEditedAt: issue.createdAt,
+                referencedArtefacts: []
+            });
+            issue.issueComments.push(issueComment);
+            return { issueComment };
+        }
+    };
+}

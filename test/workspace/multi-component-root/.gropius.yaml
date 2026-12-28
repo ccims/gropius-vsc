@@ -1,0 +1,7 @@
+# Several components in one repository, "docs" belongs to none of them
+mappings:
+    - path: "/frontend"
+      project: "89a2b082-d124-4605-b6e3-b9ad51bc827a" # Online Shop
+      component: "de742261-4374-4f2f-9ef7-f65f8f80ca9d" # Web Shop
+    - path: "/backend"
+      component: "34925b41-d40d-4bf5-b352-ee767f7b19df" # Payment Service, all versions

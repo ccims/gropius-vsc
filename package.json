@@ -44,6 +44,16 @@
         "virtualWorkspaces": true
     },
     "contributes": {
+        "yamlValidation": [
+            {
+                "fileMatch": ".gropius.yaml",
+                "url": "./resources/schemas/gropius.schema.json"
+            },
+            {
+                "fileMatch": ".gropius-workspace.yaml",
+                "url": "./resources/schemas/gropius-workspace.schema.json"
+            }
+        ],
         "configuration": {
             "title": "Gropius",
             "properties": {
@@ -320,6 +330,11 @@
                     "command": "gropius.openComponentInBrowser",
                     "when": "view == gropius.components && viewItem =~ /^(component|version)$/",
                     "group": "inline@2"
+                },
+                {
+                    "command": "gropius.mapFolder",
+                    "when": "view == gropius.components && viewItem == component && gropius.signedIn",
+                    "group": "mapping"
                 }
             ],
             "commandPalette": [

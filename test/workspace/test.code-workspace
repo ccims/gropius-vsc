@@ -1,0 +1,9 @@
+{
+    "folders": [
+        { "path": "same-component-versions" },
+        { "path": "direct-version-mapping" },
+        { "path": "multi-component-root" },
+        { "path": "unmapped-root" }
+    ],
+    "settings": {}
+}
