@@ -173,13 +173,15 @@
                 "command": "gropius.showIssues",
                 "title": "Show Issues",
                 "category": "Gropius",
-                "icon": "$(list-unordered)"
+                "icon": "$(list-unordered)",
+                "enablement": "gropius.signedIn"
             },
             {
                 "command": "gropius.openComponentInBrowser",
                 "title": "Open Component in Browser",
                 "category": "Gropius",
-                "icon": "$(link-external)"
+                "icon": "$(link-external)",
+                "enablement": "gropius.signedIn"
             },
             {
                 "command": "gropius.createIssue",
@@ -200,17 +202,19 @@
                 "title": "Open Issue in Browser",
                 "category": "Gropius",
                 "icon": "$(link-external)",
-                "enablement": "gropius.issueShown"
+                "enablement": "gropius.signedIn && gropius.issueShown"
             },
             {
                 "command": "gropius.issues.openInBrowser",
                 "title": "Open in Browser",
-                "category": "Gropius"
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
             },
             {
                 "command": "gropius.issues.showGraph",
                 "title": "Show Issue Graph",
-                "category": "Gropius"
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
             },
             {
                 "command": "gropius.showIssuesAtCursor",
@@ -228,19 +232,19 @@
                 "command": "gropius.moveArtefactUp",
                 "title": "Move Artefact Up",
                 "category": "Gropius",
-                "enablement": "gropius.editableArtefactAtCursor"
+                "enablement": "gropius.signedIn && gropius.editableArtefactAtCursor"
             },
             {
                 "command": "gropius.moveArtefactDown",
                 "title": "Move Artefact Down",
                 "category": "Gropius",
-                "enablement": "gropius.editableArtefactAtCursor"
+                "enablement": "gropius.signedIn && gropius.editableArtefactAtCursor"
             },
             {
                 "command": "gropius.deleteArtefact",
                 "title": "Delete Artefact…",
                 "category": "Gropius",
-                "enablement": "gropius.editableArtefactInFile"
+                "enablement": "gropius.signedIn && gropius.editableArtefactInFile"
             },
             {
                 "command": "gropius.createArtefactTemplate",
@@ -260,7 +264,7 @@
                 "title": "Show Issue Graph",
                 "category": "Gropius",
                 "icon": "$(type-hierarchy)",
-                "enablement": "gropius.issueShown"
+                "enablement": "gropius.signedIn && gropius.issueShown"
             }
         ],
         "keybindings": [
@@ -268,13 +272,13 @@
                 "command": "gropius.moveArtefactUp",
                 "key": "ctrl+k alt+up",
                 "mac": "cmd+k alt+up",
-                "when": "editorTextFocus && gropius.editableArtefactAtCursor"
+                "when": "editorTextFocus && gropius.signedIn && gropius.editableArtefactAtCursor"
             },
             {
                 "command": "gropius.moveArtefactDown",
                 "key": "ctrl+k alt+down",
                 "mac": "cmd+k alt+down",
-                "when": "editorTextFocus && gropius.editableArtefactAtCursor"
+                "when": "editorTextFocus && gropius.signedIn && gropius.editableArtefactAtCursor"
             }
         ],
         "menus": {

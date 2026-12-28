@@ -59,6 +59,8 @@ export interface MappedComponent {
     projectId: string | undefined;
     /** The mapped version, or all versions of the project (without a project: of the component) */
     versions: MappedVersion[];
+    /** Whether the user may add the component and its versions to issues as affected */
+    canAffect: boolean;
 }
 
 export interface ComponentMapping {
@@ -68,6 +70,13 @@ export interface ComponentMapping {
     /** The most specific mapping wins */
     forUri(uri: vscode.Uri): MappedComponent | undefined;
     refresh(): Promise<void>;
+}
+
+export interface IssueChange {
+    /** Undefined if any issue may have changed */
+    issueId: string | undefined;
+    /** Set if nothing but this part of the issue changed */
+    part?: "comments";
 }
 
 /** Selects issues in the views and tells the others about changes */
@@ -80,9 +89,7 @@ export interface IssueNavigation {
     showIssues(scope: IssueScope): Promise<void>;
     showIssue(issueId: string): Promise<void>;
     readonly onDidChangeCurrentIssue: vscode.Event<string | undefined>;
-    /** Nothing is shown any more, for example because the user signed out */
-    clear(): void;
-    /** To call after every change of an issue, with undefined if any issue may have changed */
-    issueChanged(issueId: string | undefined): void;
-    readonly onDidChangeIssue: vscode.Event<string | undefined>;
+    /** To call after every change of an issue */
+    issueChanged(change: IssueChange): void;
+    readonly onDidChangeIssue: vscode.Event<IssueChange>;
 }

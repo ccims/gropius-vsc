@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
 import type { ComponentNode } from "../../../src/extension/mapping/componentTree";
 import { registerComponentTree } from "../../../src/extension/mapping/componentTree";
-import { componentUrl } from "../../../src/extension/mapping/mapping";
 import { MappingService } from "../../../src/extension/mapping/mappingService";
 import * as stub from "../vscode";
 import { createServices } from "./server";
@@ -62,7 +61,6 @@ it("shows a single version next to the name", async () => {
     expect(await text(shop)).toEqual(["Web Shop", "3.2.0 · 5 open", "component"]);
     expect(shop.children).toEqual([]);
     expect(shop.scope.version).toEqual({ id: "shop-3", version: "3.2.0" });
-    expect(componentUrl({ url: "https://g" }, shop)).toBe("https://g/components/shop/versions/shop-3");
 });
 
 it("groups by workspace folder", async () => {

@@ -3,7 +3,7 @@ import {
     ArtefactAttachableIssueDocument,
     ArtefactPermissionDocument,
     ArtefactTemplateChoicesDocument,
-    AttachArtefactDocument,
+    AttachArtefactToIssueDocument,
     CreateArtefactDocument
 } from "../../gql/graphql";
 import type { ArtefactTemplateChoicesQuery, JsonFieldInput } from "../../gql/graphql";
@@ -21,11 +21,7 @@ import { searchIssue } from "./searchIssue";
 type Template = ArtefactTemplateChoicesQuery["artefactTemplates"]["nodes"][number];
 
 /** Asks for everything first: nothing is created if the user cancels */
-export async function createArtefact(
-    { api, mapping, issues }: Services,
-    store: ArtefactStore,
-    showError: (error: unknown) => void
-): Promise<void> {
+export async function createArtefact({ api, mapping, issues }: Services, store: ArtefactStore): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
         throw new Error("Open a file and select the lines of the artefact first.");
@@ -44,7 +40,7 @@ export async function createArtefact(
     const [templates] = await Promise.all([loadTemplates(api), checkPermission(api, component)]);
     const template = await pickTemplate(templates);
     const templatedFields = template && (await askFields(template));
-    const target = templatedFields && (await pickTarget(api, component, issues.currentIssueId, showError));
+    const target = templatedFields && (await pickTarget(api, component, issues.currentIssueId));
     if (!template || !target) {
         return;
     }
@@ -55,7 +51,7 @@ export async function createArtefact(
     store.scheduleRefresh();
     if (target.issue) {
         await attachArtefact(api, createArtefact.artefact.id, target.issue);
-        issues.issueChanged(target.issue.id);
+        issues.issueChanged({ issueId: target.issue.id });
     }
     const attached = target.issue ? ` and attached to “${target.issue.title}”` : "";
     vscode.window.setStatusBarMessage(`Artefact created for ${linesLabel(lines)}${attached}`, 5000);
@@ -63,7 +59,7 @@ export async function createArtefact(
 
 async function attachArtefact(api: GropiusApi, artefact: string, issue: ArtefactIssue): Promise<void> {
     try {
-        await api.query(AttachArtefactDocument, { artefact, issue: issue.id });
+        await api.query(AttachArtefactToIssueDocument, { artefact, issue: issue.id });
     } catch (error) {
         throw new Error(
             `The artefact was created, but could not be attached to “${issue.title}”: ${errorMessage(error)}`,
@@ -141,8 +137,7 @@ async function askField(name: string, schema: FieldSchema): Promise<unknown> {
 async function pickTarget(
     api: GropiusApi,
     { componentId }: MappedComponent,
-    currentIssueId: string | undefined,
-    showError: (error: unknown) => void
+    currentIssueId: string | undefined
 ): Promise<{ issue: ArtefactIssue | undefined } | undefined> {
     const current = currentIssueId && (await attachableIssue(api, currentIssueId, componentId));
     const items = [
@@ -157,7 +152,7 @@ async function pickTarget(
     if (target === "none") {
         return { issue: undefined };
     }
-    const issue = target === "search" ? await searchIssue(api, componentId, showError) : target;
+    const issue = target === "search" ? await searchIssue(api, componentId) : target;
     return issue && { issue };
 }
 

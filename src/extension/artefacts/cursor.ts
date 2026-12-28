@@ -55,7 +55,8 @@ export class ArtefactCursor implements vscode.Disposable {
         );
         this.setContext(
             "gropius.editableArtefactAtCursor",
-            atCursor.some(({ editable }) => editable)
+            // an artefact of the whole file has no lines to move
+            atCursor.some(({ editable, current }) => editable && current !== undefined)
         );
     }
 

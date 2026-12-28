@@ -91,6 +91,7 @@ function resolveEntry(
         projectId: project?.id,
         projectName: project?.name,
         versions,
+        canAffect: component.canAffect,
         openIssues: component.issues.totalCount,
         mappedVersion: target.componentVersion ? versions[0] : undefined
     };

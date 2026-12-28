@@ -34,28 +34,34 @@ export function affectedEntity(entity: DetailsAffectedEntityFragment): AffectedE
     }
 }
 
-/** A found entity with those that belong to it, but have no name to be found by: versions and interfaces */
+/**
+ * What the user may add to an issue: a found entity, and those that belong to it but have no name to be found by
+ * (versions and interfaces)
+ */
 export function withVersions(entity: FoundEntity): AffectedEntity[] {
-    const found = affectedEntity(entity);
-    if (entity.__typename === "Component") {
-        return [found, ...entity.versions.nodes.map((version) => componentVersion(entity, version))];
+    const found = entity.canAffect ? [affectedEntity(entity)] : [];
+    if (entity.__typename === "Component" && entity.canAffect) {
+        return [...found, ...entity.versions.nodes.map((version) => componentVersion(entity, version))];
     }
     if (entity.__typename === "InterfaceSpecification") {
         return [
-            found,
+            ...found,
             ...entity.versions.nodes.flatMap((version) => [
-                specificationVersion(entity, version),
+                ...(entity.canAffect ? [specificationVersion(entity, version)] : []),
                 ...version.interfaceDefinitions.nodes.flatMap(({ visibleInterface }) =>
-                    visibleInterface ? [affectedEntity(visibleInterface)] : []
+                    visibleInterface?.canAffect ? [affectedEntity(visibleInterface)] : []
                 )
             ])
         ];
     }
-    return [found];
+    return found;
 }
 
 export function mappedEntities(component: MappedComponent): AffectedEntity[] {
-    const { componentId, name, description, versions } = component;
+    const { componentId, name, description, versions, canAffect } = component;
+    if (!canAffect) {
+        return [];
+    }
     return [
         { id: componentId, kind: "Component", name, description },
         ...versions.map((version) => componentVersion(component, version))

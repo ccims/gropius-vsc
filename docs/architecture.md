@@ -19,7 +19,9 @@ The extension runs in the extension host of VS Code (`src/extension`, Node) and 
 
 - **Queries** only exist in `src/graphql/*.graphql`; one file per part. `npm run codegen` generates the documents and types. Follow connections to their end (or offer to load more) instead of taking the first 100.
 - **Webviews never talk to the server.** They call the extension through `src/shared/rpc.ts`: each view has an interface in `src/shared/<view>Api.ts`, a class of the extension implements it, the webview calls it through `connect()`. A failed call is rejected with a message that can be shown to the user.
-- **After a change of an issue**, the extension calls `issues.issueChanged(id)`; every view that shows it loads it again.
+- **After a change of an issue**, the extension calls `issues.issueChanged({ issueId })`, with `part: "comments"` if only comments changed; everything that shows it loads it again. Several changes shortly after each other are one reload (`Coalesced`).
+- **Loaded data belongs to an account** (`accountOf`: server and user). It may stay after an error, but not for another account.
+- **Commands** are registered with `registerCommand`, which shows their errors; all that need a session have `gropius.signedIn` in their `enablement`. Searches use `searchPick`, addresses of the web only `webAddresses.ts`.
 - **Templates decide**: types, states, priorities, relation types, assignment types and templated fields come from the template of the issue. No name of them is known to the code.
 - **Permissions**: actions the user may not do are not offered (`hasPermission` of the schema).
 - **Markdown** is only rendered by the `Markdown` component, which sanitises it. `v-html` is forbidden everywhere else.

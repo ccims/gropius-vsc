@@ -547,11 +547,17 @@ query searchIssueArtefacts($trackable: ID!, $file: String!, $count: Int!) {
 }
 
 # interfaces have no name of their own and are found by their specification
-query searchAffectedEntities($query: String!, $count: Int!, $components: [ID!]!) {
+query searchAffectedEntities($query: String!, $version: String!, $count: Int!, $components: [ID!]!) {
     searchAffectedByIssues(query: $query, first: $count) {
         ...DetailsAffectedEntity
+        # also decides about the versions
+        canAffect: hasPermission(permission: AFFECT_ENTITIES_WITH_ISSUES)
         ... on Component {
-            versions(first: 20, orderBy: [{ field: VERSION, direction: DESC }]) {
+            versions(
+                first: 20
+                filter: { version: { contains: $version } }
+                orderBy: [{ field: VERSION, direction: DESC }]
+            ) {
                 nodes {
                     id
                     version
@@ -559,7 +565,11 @@ query searchAffectedEntities($query: String!, $count: Int!, $components: [ID!]!)
             }
         }
         ... on InterfaceSpecification {
-            versions(first: 20, orderBy: [{ field: VERSION, direction: DESC }]) {
+            versions(
+                first: 20
+                filter: { version: { contains: $version } }
+                orderBy: [{ field: VERSION, direction: DESC }]
+            ) {
                 nodes {
                     id
                     version
@@ -570,6 +580,7 @@ query searchAffectedEntities($query: String!, $count: Int!, $components: [ID!]!)
                         nodes {
                             visibleInterface {
                                 ...DetailsAffectedEntity
+                                canAffect: hasPermission(permission: AFFECT_ENTITIES_WITH_ISSUES)
                             }
                         }
                     }

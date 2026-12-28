@@ -146,14 +146,6 @@ mutation createArtefact($input: CreateArtefactInput!) {
     }
 }
 
-mutation attachArtefact($artefact: ID!, $issue: ID!) {
-    addArtefactToIssue(input: { artefact: $artefact, issue: $issue }) {
-        addedArtefactEvent {
-            id
-        }
-    }
-}
-
 mutation updateArtefactLines($id: ID!, $from: Int!, $to: Int!) {
     updateArtefact(input: { id: $id, from: $from, to: $to }) {
         artefact {

@@ -69,6 +69,16 @@ export class Range {
     }
 }
 
+export class Selection extends Range {}
+
+export enum TextEditorRevealType {
+    Default = 0
+}
+
+export enum StatusBarAlignment {
+    Right = 2
+}
+
 export enum DiagnosticSeverity {
     Error,
     Warning

@@ -76,5 +76,19 @@ export default [
             await issue.getByRole("button", { name: "Payment service answers slowly" }).click();
             await issue.getByRole("heading", { name: "Payment service answers slowly" }).waitFor();
         }
+    },
+    {
+        name: "a link in a text opens exactly its address",
+        only: "mock",
+        async run(context) {
+            const { window, mock } = context;
+            const address = `${mock.url}/a/tree/feature%2Ffoo?x=a%26b%3Dc&u=1`;
+            mock.fixtures.checkout.body.body = `See [the branch](${address})`;
+            const issue = await openIssue(context);
+            const requested = window.context.waitForEvent("request", (request) => request.url().includes("/a/tree"));
+            const page = await window.followLink(() => issue.getByText("the branch").click());
+            assert.equal((await requested).url(), address);
+            await page.close();
+        }
     }
 ];

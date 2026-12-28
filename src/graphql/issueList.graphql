@@ -167,18 +167,6 @@ mutation createIssue($input: CreateIssueInput!) {
     }
 }
 
-mutation addLabelToNewIssue($issue: ID!, $label: ID!) {
-    addLabelToIssue(input: { issue: $issue, label: $label }) {
-        __typename
-    }
-}
-
-mutation setVersionAffectedByNewIssue($issue: ID!, $version: ID!) {
-    addAffectedEntityToIssue(input: { issue: $issue, affectedEntity: $version }) {
-        __typename
-    }
-}
-
 fragment IssuePickItem on Issue {
     id
     title

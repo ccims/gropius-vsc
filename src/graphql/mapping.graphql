@@ -5,6 +5,7 @@ query mappedComponents($components: [ID!]!, $versions: [ID!]!, $projects: [ID!]!
             id
             name
             description
+            canAffect: hasPermission(permission: AFFECT_ENTITIES_WITH_ISSUES)
             issues(first: 0, filter: { state: { isOpen: { eq: true } } }) {
                 totalCount
             }

@@ -24,7 +24,7 @@ test("adds the labels and the version after the issue was created", async () => 
     expect(query.mock.calls.slice(1).map(([, variables]) => variables)).toEqual([
         { issue: "new", label: "ux" },
         { issue: "new", label: "api" },
-        { issue: "new", version: "v1" }
+        { issue: "new", entity: "v1" }
     ]);
 });
 

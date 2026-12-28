@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { errorMessage } from "../../shared/rpc";
+import { registerCommand } from "../command";
 import type { Services } from "../services";
 import { ArtefactStore } from "./artefactStore";
 import { createArtefact } from "./createArtefact";
@@ -14,15 +15,14 @@ import { pickIssue } from "./pickers";
 
 export function registerArtefacts(services: Services): void {
     const { context, issues, log } = services;
-    const showError = (error: unknown) => {
-        log.error(error instanceof Error ? error : String(error));
-        void vscode.window.showErrorMessage(errorMessage(error));
-    };
     const store = new ArtefactStore(services);
-    const mover = new ArtefactMover(store, showError);
+    const mover = new ArtefactMover(store, (error) => {
+        log.error("Storing the lines of an artefact failed", error);
+        void vscode.window.showErrorMessage(errorMessage(error));
+    });
 
-    const register = <Args extends unknown[]>(id: string, run: (...args: Args) => Promise<void>) =>
-        vscode.commands.registerCommand(id, (...args: Args) => run(...args).catch(showError));
+    const register = <Args extends unknown[]>(name: string, run: (...args: Args) => Promise<void>) =>
+        registerCommand(log, name, run);
     const withEditor = async (run: (editor: vscode.TextEditor) => Promise<void>) => {
         if (vscode.window.activeTextEditor) {
             await run(vscode.window.activeTextEditor);
@@ -34,7 +34,7 @@ export function registerArtefacts(services: Services): void {
         new ArtefactDecorations(store),
         new ArtefactCursor(store),
         register("gropius.showIssuesAtCursor", () => showIssuesAtCursor(services, store)),
-        register("gropius.createArtefact", () => createArtefact(services, store, showError)),
+        register("gropius.createArtefact", () => createArtefact(services, store)),
         register("gropius.moveArtefactUp", () => withEditor((editor) => mover.move(editor, -1))),
         register("gropius.moveArtefactDown", () => withEditor((editor) => mover.move(editor, 1))),
         register("gropius.deleteArtefact", () => withEditor((editor) => deleteArtefact(store, editor))),

@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
-import { errorMessage } from "../../shared/rpc";
+import { registerCommand } from "../command";
 import type { IssueScope, Services } from "../services";
+import { issueUrl, openUrl } from "../webAddresses";
 import { findIssue } from "./list/findIssue";
 import { IssueListView } from "./list/issueListView";
 import { ListedScope, mappedComponents } from "./list/listedScope";
@@ -10,15 +11,7 @@ export function registerIssueList(services: Services): void {
     const listedScope = new ListedScope(services);
     const view = new IssueListView(services, listedScope);
 
-    const command = (name: string, run: (argument: unknown) => Promise<unknown>) =>
-        vscode.commands.registerCommand(name, async (argument?: unknown) => {
-            try {
-                await run(argument);
-            } catch (error) {
-                log.error(name, error);
-                void vscode.window.showErrorMessage(errorMessage(error));
-            }
-        });
+    const command = (name: string, run: (argument: unknown) => Promise<unknown>) => registerCommand(log, name, run);
 
     context.subscriptions.push(
         listedScope,
@@ -46,9 +39,8 @@ export function registerIssueList(services: Services): void {
             }
         }),
         command("gropius.issues.openInBrowser", async (argument) => {
-            const row = argument as IssueRow;
-            const url = `${session.url}/components/${row.componentId}/issues/${row.issueId}`;
-            await vscode.env.openExternal(vscode.Uri.parse(url));
+            const { componentId, issueId } = argument as IssueRow;
+            await openUrl(issueUrl(session, { __typename: "Component", id: componentId }, issueId));
         }),
         command("gropius.issues.showGraph", async (argument) =>
             vscode.commands.executeCommand("gropius.showIssueGraph", (argument as IssueRow).issueId)
