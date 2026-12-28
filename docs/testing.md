@@ -26,7 +26,7 @@ By default, the scenarios run against `test/e2e/mock`: a server with the address
 
 ### A real server
 
-To run them against a real Gropius, set `GROPIUS_URL`, `GROPIUS_CLIENT_ID` (see the [README](../README.md#set-up-the-server)), `GROPIUS_USER`, `GROPIUS_PASSWORD` and `GROPIUS_MAPPING`, the path of a `.gropius.yaml` with components of that server. Scenarios that change data or rely on the fixtures are marked with `only: "mock"` and left out.
+To run them against a real Gropius, set `GROPIUS_URL`, `GROPIUS_CLIENT_ID` (see the [README](../README.md#for-administrators-create-the-auth-client)), `GROPIUS_USER`, `GROPIUS_PASSWORD` and `GROPIUS_MAPPING`, the path of a `.gropius.yaml` with components of that server. Scenarios that change data or rely on the fixtures are marked with `only: "mock"` and left out.
 
 ### Writing a scenario
 

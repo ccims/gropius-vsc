@@ -1,95 +1,112 @@
-# Running the Gropius Visual Studio Code Extension
+# Gropius for Visual Studio Code
 
-Before you start, note that **more detailed information** about the extension, its functionality, and usage can be found in the [Gropius VS Code Extension Wiki](https://github.com/ccims/gropius-vsc/wiki).  
-We highly recommend checking the [User Documentation](https://github.com/ccims/gropius-vsc/wiki/User-Documentation) to better understand the concepts and functionality behind the extension.
+Shows the issues of your [Gropius](https://ccims.github.io/gropius/) components next to the code. A file in the repository says which folder belongs to which component; the extension does the rest:
 
----
+- **Components**: the components and versions of the workspace, each with its issues.
+- **Issues**: search, filter and sort the issues of a component or of one of its versions, and create new ones.
+- **Issue Details**: read and edit an issue: title, description, type, state, priority, labels, assignments, relations, affected components and comments.
+- **Artefacts**: link an issue to lines of a file. The lines are marked in the editor and lead back to the issue.
+- **Graphs**: how the components of the workspace depend on each other and where their issues are, or everything related to one issue.
 
-# How to Run the Application
+## Set up
 
-1. **Apply Credentials**
-    - Open `src/config.ts`.
-    - Enter your **client credentials**, API endpoints, or any other required configuration.
-    - You need this to connect the extension with the gropius frontend.
+### 1. Install the extension
 
-    Example configuration:
-    ![Example configuration for config.ts](./assets/image-18.png)
+The extension is not in the Marketplace yet. Get its `.vsix` file (from the artifacts of a [CI run](https://github.com/ccims/gropius-vsc/actions/workflows/ci.yml), or [build it](#development)) and choose _Extensions: Install from VSIX…_ in the command palette, or run:
 
-2. **Install Dependencies**
+```bash
+code --install-extension <file>.vsix
+```
 
-    ```bash
-    npm install
-    ```
+It needs Visual Studio Code 1.100 or newer.
 
-3. **Launch in VS Code**
-    - Press **F5** to start a new VS Code instance with your extension (or application) loaded.
-    - Open a workspace in Visual Studio Code.
+### 2. Connect it with your server
 
----
+Run _Gropius: Set Up Server_. It asks for the address of the server and the id of the auth client, which you get from the administrator of the server. They are stored in the settings `gropius.url` and `gropius.clientId`. Then choose _Sign In_; the login page of Gropius opens in the browser.
 
-# Starting Gropius
+#### For administrators: create the auth client
 
-1. **Generate the Environment**
-    - Update your system and install required tools:
-        ```bash
-        sudo apt-get update
-        sudo apt-get install dos2unix
-        ```
-    - Convert the script and execute it:
-        ```bash
-        dos2unix generate_env.sh
-        ./generate_env.sh
-        ```
+One auth client is enough for all users. In Gropius, open _Admin → OAuth2_ and create one with:
 
-2. **Build the Project**
-    - Use Docker Compose to start the Gropius environment:
-        ```bash
-        docker compose up
-        ```
+| Field           | Value                             |
+| --------------- | --------------------------------- |
+| Redirect URLs   | `http://127.0.0.1:47811/callback` |
+| Requires secret | off                               |
+| Is valid        | on                                |
 
-3. **Log In**
-    - Use the default admin credentials to log in:
-        ```
-        Username: admin
-        Password: admin
-        ```
+Gropius gives every auth client created there the scope `backend`, which the extension needs. Copy the id with the button _Copy auth client id_ and give it to the users.
 
----
+### 3. Map folders to components
 
-# Import Templates
+Right-click a folder in the explorer and choose _Gropius: Map Folder to Component…_. This writes the file `.gropius.yaml`, which you should commit so that everybody who works on the repository can use it.
 
-1. **Create an Auth Client**
-    - Use **Client Credential flow** as **System-Admin**.
-    - Ensure the following:
-        - The client requires a secret.
-        - The client is marked as valid.
+## The mapping file
 
-2. **Download the Templates**
-    - Obtain a prepared template file, e.g., `templates 1.json`.
+`.gropius.yaml` lies in a folder of the workspace and contains a list of mappings:
 
-3. **Clone the Templates Importer**
-    - Clone the repository for the template importer:
-        ```bash
-        git clone https://github.com/ccims/template-importer
-        ```
+```yaml
+mappings:
+    # all versions of a component
+    - path: /
+      component: 4fbb3af5-4f20-4feb-9ad7-0194c6f96f86
+    # only the versions that are part of a project
+    - path: /backend
+      component: a4493d7e-5764-4537-9d27-f330aa8464d3
+      project: 58b67c2d-5c6d-4aa4-8e8d-524cf0a31877
+    # exactly one version
+    - path: /legacy
+      componentVersion: 2cca8a6b-b60a-4a07-beef-7b86ebf7b304
+```
 
-4. **Build and Run the Script**
-    - Install dependencies and build the project:
-        ```bash
-        npm i
-        npm run build
-        ```
-    - Run the importer script with your template file and credentials:
-        ```bash
-        npm start <file_path> <client_id> <client_secret> [gropius_endpoint]
-        ```
+| Key                | Meaning                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `path`             | Folder (or file) relative to the folder of the `.gropius.yaml`; `/` is that folder |
+| `component`        | Id of the component                                                                |
+| `project`          | Optional, together with `component`: id of the project                             |
+| `componentVersion` | Id of a component version, instead of `component`                                  |
 
-    **Example**:
+If mappings overlap, the most specific folder wins.
 
-    ```bash
-    npm start '.\templates 1.json' ebd7bfaf-7136-4549-b0b3-17a8b16a104b 9755d60ecd5ee8d94f10b293cd8bba
-    ```
+If the file is not in a folder you open directly, a `.gropius-workspace.yaml` in the opened folder can refer to it:
 
-    - `<file_path>`: Path to the templates file (e.g., `templates.json`).
-    - `<client_id>` and `<client_secret>`: Credentials from the auth client.
-    - `[gropius_endpoint]`: Optional. If omitted, defaults to a local or pre-configured endpoint.
+```yaml
+rootFolders:
+    - configPath: ./services/shop/.gropius.yaml
+```
+
+## Settings
+
+| Setting                          | Meaning                                                          |
+| -------------------------------- | ---------------------------------------------------------------- |
+| `gropius.url`                    | Address of the server, for example `https://gropius.example.org` |
+| `gropius.clientId`               | Id of the auth client                                            |
+| `gropius.artefacts.showInEditor` | Mark the lines artefacts refer to in the editor, on by default   |
+
+## Troubleshooting
+
+- **The browser cannot open `127.0.0.1:47811` after the login**: the extension receives the answer there, so no other program may use the port, and the browser has to run on the same computer as the extension. In a remote window, forward the port 47811.
+- **Something else fails**: the output channel _Gropius_ (_View → Output_) contains the details.
+
+## Development
+
+You need Node.js 22 or newer.
+
+```bash
+npm install
+npm run build
+```
+
+Press F5 in Visual Studio Code to try the extension in a second window. It builds in the background; run _Developer: Reload Window_ there after a change.
+
+| Command             | Purpose                                                       |
+| ------------------- | ------------------------------------------------------------- |
+| `npm run watch`     | Builds again after every change                               |
+| `npm run typecheck` | Checks the types, which the build does not do                 |
+| `npm run lint`      | ESLint and Prettier; `npm run format` corrects the formatting |
+| `npm test`          | Unit tests                                                    |
+| `npm run test:e2e`  | Tests in a real Visual Studio Code, after a build             |
+| `npm run package`   | Builds the `.vsix` file                                       |
+
+- [Architecture](docs/architecture.md): how the code is organised, and the rules it follows. Start here.
+- [Testing](docs/testing.md): how to run and write end-to-end tests.
+- [Releasing](docs/releasing.md): update the GraphQL schema, publish a version.
