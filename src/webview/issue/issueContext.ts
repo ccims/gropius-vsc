@@ -12,7 +12,7 @@ export interface IssueContext {
     resolveImage: ResolveImage;
     openUrl(url: string): void;
     /** Changes the issue. Resolves to true when the new state is shown. */
-    change(action: (issueId: string) => Promise<void>): Promise<true>;
+    change: (action: (issueId: string) => Promise<void>) => Promise<true>;
 }
 
 const contextKey: InjectionKey<IssueContext> = Symbol("issue");
