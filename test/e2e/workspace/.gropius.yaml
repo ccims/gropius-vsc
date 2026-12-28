@@ -1,0 +1,6 @@
+mappings:
+    - path: /
+      component: 22222222-0000-4000-8000-000000000001 # Shop frontend
+    - path: /backend
+      project: 44444444-0000-4000-8000-000000000001 # Shop
+      component: 22222222-0000-4000-8000-000000000002 # Shop backend
