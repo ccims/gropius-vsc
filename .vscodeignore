@@ -1,9 +1,11 @@
+# only what is listed here is packaged
 **
 !out/extension.js
-!out/webview/**
-!resources/**
+!out/webview/*.js
+# licences of the bundled packages
+!out/**/*.LICENSE.txt
+!resources/*
 !package.json
 !README.md
 !CHANGELOG.md
 !LICENSE
-**/*.map
