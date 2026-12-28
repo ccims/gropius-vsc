@@ -26,7 +26,9 @@ export default [
             const menu = window.page.locator(".monaco-menu");
             await menu.getByText("Show Issue Graph").waitFor();
             await window.screenshot("issues-menu");
-            await window.followLink(() => menu.getByText("Open in Browser").click());
+            // right after it opened, the menu ignores clicks
+            await menu.getByText("Open in Browser").hover();
+            await window.followLink(() => window.page.keyboard.press("Enter"));
         }
     },
     {

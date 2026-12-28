@@ -5,6 +5,7 @@ import type { GropiusApi, Session } from "../../../src/extension/services";
 import { CurrentUserDocument } from "../../../src/gql/graphql";
 import { silentLog } from "../auth/environment";
 import { FakeGropius } from "../auth/fakeGropius";
+import { env } from "../vscode";
 
 let gropius: FakeGropius;
 let tokens: string[];
@@ -23,7 +24,10 @@ beforeEach(async () => {
     api = registerApi(session, silentLog);
 });
 
-afterEach(() => gropius.stop());
+afterEach(async () => {
+    env.remoteName = undefined;
+    await gropius.stop();
+});
 
 it("returns the data", async () => {
     expect((await api.query(CurrentUserDocument)).currentUser?.username).toBe("alice");
@@ -57,6 +61,12 @@ it("explains other failures", async () => {
     await expect(api.query(CurrentUserDocument)).rejects.toThrow(/There is no connection to .*ECONNREFUSED/);
     tokens = [];
     await expect(api.query(CurrentUserDocument)).rejects.toThrow(NotSignedInError);
+});
+
+it("explains that localhost is the remote computer", async () => {
+    env.remoteName = "ssh-remote";
+    await gropius.stop();
+    await expect(api.query(CurrentUserDocument)).rejects.toThrow("127.0.0.1 is the remote computer");
 });
 
 it("sends the token to no other server", async () => {

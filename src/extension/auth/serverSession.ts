@@ -2,9 +2,8 @@ import * as vscode from "vscode";
 import { CurrentUserDocument } from "../../gql/graphql";
 import { postGraphQL } from "../api/graphql";
 import type { GropiusUserInfo } from "../services";
-import { exchangeCode, OAuthError, refreshTokens } from "./oauth";
+import { OAuthError, refreshTokens } from "./oauth";
 import type { Tokens } from "./oauth";
-import type { Server } from "./server";
 import type { SessionStore } from "./sessionStore";
 
 /** An access token is not used in the last seconds before it expires, as a request takes some time */
@@ -25,7 +24,7 @@ export class ServerSession implements vscode.Disposable {
     readonly onDidEnd = this.ended.event;
 
     constructor(
-        readonly server: Server,
+        readonly url: string,
         private readonly store: SessionStore,
         private readonly log: vscode.LogOutputChannel
     ) {
@@ -51,9 +50,8 @@ export class ServerSession implements vscode.Disposable {
         }
     }
 
-    async signIn(code: string, codeVerifier: string): Promise<void> {
-        const tokens = await exchangeCode(this.server, code, codeVerifier);
-        const { currentUser } = await postGraphQL(this.server.url, tokens.accessToken, CurrentUserDocument);
+    async signIn(tokens: Tokens): Promise<void> {
+        const { currentUser } = await postGraphQL(this.url, tokens.accessToken, CurrentUserDocument);
         if (!currentUser) {
             throw new Error("The Gropius server does not know this user");
         }
@@ -87,7 +85,7 @@ export class ServerSession implements vscode.Disposable {
             }
             let tokens: Tokens;
             try {
-                tokens = await refreshTokens(this.server, session.refreshToken);
+                tokens = await refreshTokens(this.url, session.refreshToken);
             } catch (error) {
                 if (error instanceof OAuthError) {
                     this.log.warn(`The session ended: ${error.message}`);

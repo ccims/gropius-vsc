@@ -34,12 +34,7 @@
     ],
     "capabilities": {
         "untrustedWorkspaces": {
-            "supported": "limited",
-            "description": "The server is not taken from the settings of an untrusted workspace.",
-            "restrictedConfigurations": [
-                "gropius.url",
-                "gropius.clientId"
-            ]
+            "supported": true
         },
         "virtualWorkspaces": true
     },
@@ -60,19 +55,14 @@
                 "gropius.url": {
                     "type": "string",
                     "default": "",
+                    "scope": "machine",
                     "order": 1,
                     "markdownDescription": "Address of the Gropius server, for example `https://gropius.example.org`."
-                },
-                "gropius.clientId": {
-                    "type": "string",
-                    "default": "",
-                    "order": 2,
-                    "markdownDescription": "Id of the OAuth client an administrator of the Gropius server created for this extension (*Admin → OAuth2*). It needs the scope `backend`, the redirect URL `http://127.0.0.1:47811/callback` and no secret."
                 },
                 "gropius.artefacts.showInEditor": {
                     "type": "boolean",
                     "default": true,
-                    "order": 3,
+                    "order": 2,
                     "description": "Mark the lines artefacts of issues refer to in the editor."
                 }
             }

@@ -1,6 +1,6 @@
 import { cp, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { account, clientId } from "../mock/fixtures.mjs";
+import { account } from "../mock/fixtures.mjs";
 import { startMock } from "../mock/server.mjs";
 import { signIn } from "./signIn.mjs";
 import { startVscode } from "./vscodeServer.mjs";
@@ -13,6 +13,7 @@ const timeout = 120_000;
  * @property {VscodeWindow} window a new window of VS Code
  * @property {string} workspace the folder it shows, a copy of `test/e2e/workspace`
  * @property {Awaited<ReturnType<typeof startMock>> | undefined} mock undefined with a real server
+ * @property {{ username: string, password: string }} account
  * @property {() => Promise<void>} signIn signs in to Gropius
  */
 
@@ -21,13 +22,13 @@ const timeout = 120_000;
  * @property {string} name
  * @property {"mock" | "real"} [only]
  * @property {Record<string, unknown>} [settings] settings of VS Code, instead of the address of the server
+ * @property {string} [host] the name the browser uses for the server of VS Code
  * @property {(context: Context) => Promise<void>} run
  */
 
 /** The real server of the environment variables, undefined to use the mock */
 export const realServer = process.env.GROPIUS_URL && {
     url: process.env.GROPIUS_URL,
-    clientId: required("GROPIUS_CLIENT_ID"),
     account: { username: required("GROPIUS_USER"), password: required("GROPIUS_PASSWORD") },
     mapping: required("GROPIUS_MAPPING")
 };
@@ -52,7 +53,7 @@ let session;
  * @param {string} output folder for screenshots and logs
  * @returns {Promise<unknown>} the error, undefined if the scenario passed
  */
-export async function runScenario(browser, { name, settings, run }, folder, output) {
+export async function runScenario(browser, { name, settings, host = "127.0.0.1", run }, folder, output) {
     const cleanUp = [];
     const file = name.replace(/\W+/g, "-");
     let window;
@@ -69,21 +70,22 @@ export async function runScenario(browser, { name, settings, run }, folder, outp
         const { url } = realServer || mock;
         vscode = await startVscode(folder, {
             "chat.disableAIFeatures": true,
-            ...(settings ?? { "gropius.url": url, "gropius.clientId": realServer ? realServer.clientId : clientId })
+            ...(settings ?? { "gropius.url": url })
         });
         cleanUp.push(vscode.stop);
         const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, storageState: session });
         cleanUp.push(() => context.close());
         window = new VscodeWindow(context, await context.newPage(), output);
-        await window.open(vscode.url, workspace);
+        await window.open(vscode.url.replace("127.0.0.1", host), workspace);
+        const user = realServer ? realServer.account : account;
         const signInOnce = async () => {
-            await signIn(window, realServer ? realServer.account : account);
+            await signIn(window, user);
             if (realServer) {
                 const { cookies } = await context.storageState();
                 session = { cookies, origins: [] };
             }
         };
-        await withTimeout(run({ window, workspace, mock, signIn: signInOnce }));
+        await withTimeout(run({ window, workspace, mock, account: user, signIn: signInOnce }));
         return undefined;
     } catch (error) {
         await window?.screenshot(`${file}-failed`).catch(() => undefined);

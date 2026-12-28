@@ -5,11 +5,11 @@ import type * as vscode from "vscode";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ConnectionError } from "../../../src/extension/api/http";
 import { withFileLock } from "../../../src/extension/auth/fileLock";
-import { createAuthorizationRequest } from "../../../src/extension/auth/oauth";
+import { createAuthorizationRequest, exchangeCode } from "../../../src/extension/auth/oauth";
 import { ServerSession } from "../../../src/extension/auth/serverSession";
 import { SessionStore } from "../../../src/extension/auth/sessionStore";
 import { fakeSecrets, silentLog } from "./environment";
-import { CLIENT_ID, FakeGropius } from "./fakeGropius";
+import { FakeGropius } from "./fakeGropius";
 
 const TOKEN_REQUEST = "POST /auth/oauth/token";
 
@@ -30,16 +30,15 @@ afterEach(async () => {
 });
 
 function openWindow(secrets: vscode.SecretStorage): ServerSession {
-    const server = { url: gropius.url, clientId: CLIENT_ID };
-    const window = new ServerSession(server, new SessionStore(server, secrets, folder), silentLog);
+    const window = new ServerSession(gropius.url, new SessionStore(gropius.url, secrets, folder), silentLog);
     windows.push(window);
     return window;
 }
 
 async function signIn(window: ServerSession): Promise<void> {
-    const request = createAuthorizationRequest(window.server);
-    const address = new URL(await gropius.browse(request.url));
-    await window.signIn(address.searchParams.get("code")!, request.codeVerifier);
+    const request = createAuthorizationRequest(window.url, "vscode://ccims.gropius-vsc/signed-in");
+    const address = await gropius.browse(request.url);
+    await window.signIn(await exchangeCode(window.url, address.searchParams.get("code")!, request.codeVerifier));
 }
 
 it("signs in, and another window started later is signed in, too", async () => {
@@ -144,7 +143,7 @@ it("does not sign in again if the user signs out during a refresh", async () => 
 it("does not use the session of another server", async () => {
     const secrets = fakeSecrets();
     await signIn(openWindow(secrets));
-    const other = new SessionStore({ url: "https://example.org", clientId: CLIENT_ID }, secrets, folder);
+    const other = new SessionStore("https://example.org", secrets, folder);
     expect(await other.read()).toBeUndefined();
 });
 

@@ -2,17 +2,18 @@ import path from "node:path";
 import * as vscode from "vscode";
 import { registerCommand } from "../command";
 import type { GropiusUserInfo, Session } from "../services";
+import { BrowserReturn } from "./browserReturn";
 import { normalizeUrl } from "./server";
-import type { Server } from "./server";
 import { ServerSession } from "./serverSession";
 import { SessionStore } from "./sessionStore";
 import { setUpServer } from "./setUp";
-import { signInWithBrowser } from "./signIn";
+import { signIn } from "./signIn";
 
 export function registerSession(context: vscode.ExtensionContext, log: vscode.LogOutputChannel): Session {
     const session = new ConfiguredSession(context, log);
     context.subscriptions.push(
         session,
+        vscode.window.registerUriHandler(session.browserReturn),
         registerCommand(log, "gropius.setUp", () => session.setUp()),
         registerCommand(log, "gropius.signIn", () => session.signIn()),
         registerCommand(log, "gropius.signOut", () => session.signOut())
@@ -27,6 +28,7 @@ class ConfiguredSession implements Session, vscode.Disposable {
     private attempt: vscode.CancellationTokenSource | undefined;
     private readonly changed = new vscode.EventEmitter<void>();
     readonly onDidChange = this.changed.event;
+    readonly browserReturn = new BrowserReturn(() => this.missedReturn());
     private readonly configurationListener: vscode.Disposable;
 
     constructor(
@@ -35,14 +37,14 @@ class ConfiguredSession implements Session, vscode.Disposable {
     ) {
         this.readSettings();
         this.configurationListener = vscode.workspace.onDidChangeConfiguration((event) => {
-            if (event.affectsConfiguration("gropius.url") || event.affectsConfiguration("gropius.clientId")) {
+            if (event.affectsConfiguration("gropius.url")) {
                 this.readSettings();
             }
         });
     }
 
     get url(): string | undefined {
-        return this.current?.server.url;
+        return this.current?.url;
     }
 
     get user(): GropiusUserInfo | undefined {
@@ -83,7 +85,7 @@ class ConfiguredSession implements Session, vscode.Disposable {
         this.attempt?.cancel();
         const attempt = new vscode.CancellationTokenSource();
         this.attempt = attempt;
-        const start = () => signInWithBrowser(current, attempt.token, this.log);
+        const start = () => signIn(current, this.browserReturn, attempt.token);
         this.signingIn = this.signingIn.then(start, start);
         return this.signingIn;
     }
@@ -103,26 +105,23 @@ class ConfiguredSession implements Session, vscode.Disposable {
     }
 
     private readSettings(): void {
-        const server = this.configuredServer();
-        const old = this.current?.server;
-        if (this.current && server?.url === old?.url && server?.clientId === old?.clientId) {
+        const url = this.configuredUrl();
+        if (this.current && url === this.current.url) {
             return;
         }
         this.attempt?.cancel();
         this.current?.dispose();
-        this.current = server && this.createSession(server);
+        this.current = url === undefined ? undefined : this.createSession(url);
         this.update();
     }
 
-    private configuredServer(): Server | undefined {
-        const settings = vscode.workspace.getConfiguration("gropius");
-        const url = settings.get<string>("url")?.trim();
-        const clientId = settings.get<string>("clientId")?.trim();
-        if (!url || !clientId) {
+    private configuredUrl(): string | undefined {
+        const url = vscode.workspace.getConfiguration("gropius").get<string>("url")?.trim();
+        if (!url) {
             return undefined;
         }
         try {
-            return { url: normalizeUrl(url), clientId };
+            return normalizeUrl(url);
         } catch (error) {
             const change = "Set Up";
             void vscode.window
@@ -132,9 +131,9 @@ class ConfiguredSession implements Session, vscode.Disposable {
         }
     }
 
-    private createSession(server: Server): ServerSession {
+    private createSession(url: string): ServerSession {
         const folder = path.join(this.context.globalStorageUri.fsPath, "sessions");
-        const session = new ServerSession(server, new SessionStore(server, this.context.secrets, folder), this.log);
+        const session = new ServerSession(url, new SessionStore(url, this.context.secrets, folder), this.log);
         session.onDidChange(() => this.update());
         session.onDidEnd(() => void this.offerSignIn("Your Gropius session has expired."));
         return session;
@@ -144,6 +143,14 @@ class ConfiguredSession implements Session, vscode.Disposable {
         void vscode.commands.executeCommand("setContext", "gropius.configured", this.current !== undefined);
         void vscode.commands.executeCommand("setContext", "gropius.signedIn", this.user !== undefined);
         this.changed.fire();
+    }
+
+    /** The browser came back, but nobody waits for it any more, for example because the window was reloaded */
+    private missedReturn(): void {
+        this.log.warn("The browser came back from a sign-in that is not running");
+        if (this.current && !this.user) {
+            void this.offerSignIn("This sign-in to Gropius has ended. Start it again.");
+        }
     }
 
     private async offerSignIn(message: string): Promise<void> {

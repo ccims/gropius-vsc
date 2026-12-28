@@ -1,9 +1,13 @@
-import { createServer } from "node:http";
-import { logIn } from "../harness/signIn.mjs";
-import { account } from "../mock/fixtures.mjs";
-import { realServer } from "../harness/scenario.mjs";
+import assert from "node:assert/strict";
+import { logIn, startSignIn } from "../harness/signIn.mjs";
 
-const { username, password } = realServer ? realServer.account : account;
+/** Opens the page for the code from the notification of VS Code and logs in there if necessary */
+async function openCodePage(window, account) {
+    const page = await window.followLink(() => window.notification("Enter the code").getByText("Copy Code").click());
+    const approve = page.getByRole("button", { name: "Sign In", exact: true });
+    await logIn(page, account, approve.waitFor());
+    return { page, approve };
+}
 
 /** @type {import("../harness/scenario.mjs").Scenario[]} */
 export default [
@@ -17,27 +21,47 @@ export default [
         }
     },
     {
-        name: "the user signs in by pasting the address if the port is in use",
-        async run({ window }) {
-            const other = createServer((_request, response) => response.end("Something else"));
-            await new Promise((resolve) => other.listen(47811, "127.0.0.1", () => resolve(undefined)));
-            try {
-                await window.openGropius();
-                const button = window.view("Components").getByRole("button", { name: "Sign In" });
-                const page = await window.followLink(() => button.click());
-                await logIn(page, username, password);
-                const address = page.url();
-                await page.close();
-                await window.notification("port 47811 is in use").getByText("paste the address").click();
-                await window.quickInput.locator("input.input").fill("http://localhost");
-                await window.quickInput.getByText("The address has to start with").waitFor();
-                await window.screenshot("paste-address");
-                await window.enter(address);
-                await window.view("Issues").waitFor();
-            } finally {
-                other.closeAllConnections();
-                other.close();
+        name: "the session goes on after the token has expired",
+        only: "mock",
+        async run({ window, signIn, mock }) {
+            await signIn();
+            await window.view("Components").getByText("Shop frontend").waitFor();
+            mock?.expireTokens();
+            const before = mock?.requests.length;
+            await window.runCommand("Gropius: Refresh");
+            while (mock?.requests.length === before) {
+                await window.page.waitForTimeout(100);
             }
+            await window.view("Components").getByText("Shop frontend").waitFor();
+            assert.equal(await window.view("Issues").count(), 1, "still signed in");
+        }
+    },
+    {
+        name: "the user signs in with a code if the browser does not return",
+        async run({ window, account }) {
+            const loginPage = await startSignIn(window);
+            await loginPage.close();
+            await window.screenshot("sign-in");
+            await window.notification("Sign in at").getByText("use a code instead").click();
+            const { page, approve } = await openCodePage(window, account);
+            await window.screenshot("sign-in-code");
+            await approve.click();
+            await page.getByText("Signed in").waitFor();
+            await window.view("Issues").waitFor();
+        }
+    },
+    {
+        name: "VS Code on another computer uses a code, and the user can reject it",
+        // resolved to this computer by the browser, but the login service cannot know that
+        host: "code.localhost",
+        async run({ window, account }) {
+            await window.openGropius();
+            const button = window.view("Components").getByRole("button", { name: "Sign In" });
+            await button.click();
+            const { page } = await openCodePage(window, account);
+            await page.getByRole("button", { name: "Reject" }).click();
+            await window.notification("The sign-in was rejected").waitFor();
+            await window.view("Components").getByRole("button", { name: "Sign In" }).waitFor();
         }
     }
 ];
