@@ -1,0 +1,219 @@
+import * as vscode from "vscode";
+import * as gql from "../../../gql/graphql";
+import type {
+    AffectedEntity,
+    Artefact,
+    CommentChange,
+    HistoryItem,
+    IssueApi,
+    IssueDetails,
+    Label,
+    NewComment,
+    NewLabel,
+    RelatedIssue,
+    RelationRef,
+    User
+} from "../../../shared/issueApi";
+import { openArtefact } from "../../artefacts/openArtefact";
+import type { Services } from "../../services";
+import { attachmentImage } from "./attachmentImage";
+import { historyItem } from "./history";
+import { IssueSearch } from "./issueSearch";
+import { issueDetails } from "./loadedIssue";
+
+export class IssueDetailsApi implements IssueApi {
+    private readonly search: IssueSearch;
+
+    constructor(
+        private readonly services: Services,
+        /** Called with the title when the shown issue was loaded */
+        private readonly onLoad: (title: string | undefined) => void
+    ) {
+        this.search = new IssueSearch(services);
+    }
+
+    async currentIssueId(): Promise<string | undefined> {
+        return this.services.issues.currentIssueId;
+    }
+
+    async load(issueId: string): Promise<IssueDetails | undefined> {
+        const { node } = await this.services.api.query(gql.IssueDetailsDocument, { id: issueId });
+        const issue = node?.__typename === "Issue" ? node : undefined;
+        if (issueId === this.services.issues.currentIssueId) {
+            this.onLoad(issue?.title);
+        }
+        return issue && issueDetails(issue, this.services.session.user?.id);
+    }
+
+    async history(issueId: string): Promise<HistoryItem[]> {
+        const { node } = await this.services.api.query(gql.IssueHistoryDocument, { id: issueId });
+        return node?.__typename === "Issue" ? node.timelineItems.nodes.map(historyItem) : [];
+    }
+
+    image(attachmentId: string): Promise<string | undefined> {
+        return attachmentImage(this.services.api, attachmentId);
+    }
+
+    openIssue(issueId: string): Promise<void> {
+        return this.services.issues.showIssue(issueId);
+    }
+
+    openArtefact(artefact: Artefact): Promise<void> {
+        return openArtefact(this.services, artefact);
+    }
+
+    async openUrl(url: string): Promise<void> {
+        const attachment = /^gropius-attachment:([\da-f-]+)$/.exec(url)?.[1];
+        const target = attachment ? `${this.services.session.url}/attachments/${attachment}` : url;
+        if (/^(https?|mailto):/i.test(target)) {
+            await vscode.env.openExternal(vscode.Uri.parse(target, true));
+        }
+    }
+
+    async createArtefact(): Promise<void> {
+        await vscode.commands.executeCommand("gropius.createArtefact");
+    }
+
+    searchLabels(issueId: string, query: string): Promise<Label[]> {
+        return this.search.labels(issueId, query);
+    }
+
+    searchUsers(issueId: string, query: string): Promise<User[]> {
+        return this.search.users(issueId, query);
+    }
+
+    searchIssues(issueId: string, query: string): Promise<RelatedIssue[]> {
+        return this.search.issues(issueId, query);
+    }
+
+    searchAffectedEntities(issueId: string, query: string): Promise<AffectedEntity[]> {
+        return this.search.affectedEntities(issueId, query);
+    }
+
+    searchArtefacts(issueId: string, query: string): Promise<Artefact[]> {
+        return this.search.artefacts(issueId, query);
+    }
+
+    setTitle(issue: string, title: string): Promise<void> {
+        return this.change(gql.ChangeIssueTitleDocument, { issue, title }, issue);
+    }
+
+    setState(issue: string, state: string): Promise<void> {
+        return this.change(gql.ChangeIssueStateDocument, { issue, state }, issue);
+    }
+
+    setType(issue: string, type: string): Promise<void> {
+        return this.change(gql.ChangeIssueTypeDocument, { issue, type }, issue);
+    }
+
+    setPriority(issue: string, priority: string | null): Promise<void> {
+        return this.change(gql.ChangeIssuePriorityDocument, { issue, priority }, issue);
+    }
+
+    setField(issue: string, name: string, value: unknown): Promise<void> {
+        return this.change(gql.ChangeIssueFieldDocument, { issue, name, value }, issue);
+    }
+
+    addLabel(issue: string, label: string): Promise<void> {
+        return this.change(gql.AttachLabelToIssueDocument, { issue, label }, issue);
+    }
+
+    removeLabel(issue: string, label: string): Promise<void> {
+        return this.change(gql.DetachLabelFromIssueDocument, { issue, label }, issue);
+    }
+
+    async createLabel(issue: string, trackable: string, label: NewLabel): Promise<void> {
+        const input = { ...label, trackables: [trackable] };
+        const { createLabel } = await this.services.api.query(gql.CreateLabelForIssueDocument, { input });
+        await this.addLabel(issue, createLabel.label.id);
+    }
+
+    assign(issue: string, user: string, type: string | null): Promise<void> {
+        return this.change(gql.AssignUserToIssueDocument, { issue, user, type }, issue);
+    }
+
+    async assignMe(issue: string, type: string | null): Promise<void> {
+        const user = this.services.session.user;
+        if (!user) {
+            throw new Error("You are not signed in");
+        }
+        await this.assign(issue, user.id, type);
+    }
+
+    setAssignmentType(issue: string, assignment: string, type: string | null): Promise<void> {
+        return this.change(gql.ChangeIssueAssignmentTypeDocument, { assignment, type }, issue);
+    }
+
+    removeAssignment(issue: string, assignment: string): Promise<void> {
+        return this.change(gql.RemoveIssueAssignmentDocument, { assignment }, issue);
+    }
+
+    addAffectedEntity(issue: string, entity: string): Promise<void> {
+        return this.change(gql.AddAffectedEntityDocument, { issue, entity }, issue);
+    }
+
+    removeAffectedEntity(issue: string, entity: string): Promise<void> {
+        return this.change(gql.RemoveAffectedEntityDocument, { issue, entity }, issue);
+    }
+
+    addRelation(issue: string, relatedIssue: string, type: string | null): Promise<void> {
+        return this.change(gql.RelateIssuesDocument, { issue, relatedIssue, type }, issue, relatedIssue);
+    }
+
+    setRelationType(issue: string, { id, otherIssueId }: RelationRef, type: string | null): Promise<void> {
+        return this.change(gql.ChangeRelationTypeDocument, { relation: id, type }, issue, otherIssueId);
+    }
+
+    removeRelation(issue: string, { id, otherIssueId }: RelationRef): Promise<void> {
+        return this.change(gql.RemoveRelationDocument, { relation: id }, issue, otherIssueId);
+    }
+
+    addArtefact(issue: string, artefact: string): Promise<void> {
+        return this.change(gql.AttachArtefactToIssueDocument, { issue, artefact }, issue);
+    }
+
+    removeArtefact(issue: string, artefact: string): Promise<void> {
+        return this.change(gql.DetachArtefactFromIssueDocument, { issue, artefact }, issue);
+    }
+
+    setDescription(issue: string, body: string, text: string): Promise<void> {
+        return this.change(gql.UpdateIssueDescriptionDocument, { body, text }, issue);
+    }
+
+    addComment(issue: string, { text, answersId, artefactIds }: NewComment): Promise<void> {
+        const input = { issue, body: text, answers: answersId, referencedArtefacts: artefactIds };
+        return this.change(gql.CreateCommentDocument, { input }, issue);
+    }
+
+    updateComment(issue: string, id: string, change: CommentChange): Promise<void> {
+        const input = {
+            id,
+            body: change.text,
+            addedReferencedArtefacts: change.addedArtefactIds,
+            removedReferencedArtefacts: change.removedArtefactIds
+        };
+        return this.change(gql.UpdateCommentDocument, { input }, issue);
+    }
+
+    deleteComment(issue: string, comment: string): Promise<void> {
+        return this.change(gql.DeleteCommentDocument, { comment }, issue);
+    }
+
+    private async change<TVariables extends object>(
+        document: gql.TypedDocumentString<unknown, TVariables>,
+        variables: TVariables,
+        ...changedIssues: (string | undefined)[]
+    ): Promise<void> {
+        // the condition of the parameters cannot be resolved for a generic type
+        const query = this.services.api.query.bind(this.services.api) as (
+            document: gql.TypedDocumentString<unknown, TVariables>,
+            variables: TVariables
+        ) => Promise<unknown>;
+        await query(document, variables);
+        for (const issueId of changedIssues) {
+            if (issueId !== undefined) {
+                this.services.issues.issueChanged(issueId);
+            }
+        }
+    }
+}

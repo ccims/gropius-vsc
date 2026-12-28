@@ -61,12 +61,14 @@ export default [
             await hover.locator("a", { hasText: second.title }).waitFor();
             await window.screenshot("artefacts-hover");
             await hover.locator("a", { hasText: issueTitle }).click();
-            await window.view("Issue Details").getByRole("button", { name: "Open Issue in Browser" }).waitFor();
+            const details = await window.webview("issue");
+            await details.getByRole("heading", { name: issueTitle }).waitFor();
 
             const menu = await contextMenu(window, "items.length");
             await menu.getByRole("menuitem", { name: "Show Issues of This Line" }).click();
             await window.quickInput.getByRole("option", { name: issueTitle }).waitFor();
             await window.pick(second.title);
+            await details.getByRole("heading", { name: second.title }).waitFor();
 
             await mkdir(path.join(workspace, ".vscode"));
             const write = (values) =>
@@ -129,6 +131,16 @@ export default [
             }
             await eventually(() => created.from === 10 && created.to === 11, "the moved artefact is stored");
 
+            // the only issue is opened without a question
+            await (
+                await contextMenu(window, "items.length")
+            )
+                .getByRole("menuitem", { name: "Show Issues of This Line" })
+                .click();
+            const details = await window.webview("issue");
+            await details.getByText("src/cart.ts:4-6").waitFor();
+            await details.getByText("src/cart.ts:10-11").waitFor();
+
             const menu = await contextMenu(window, "items.length");
             await window.screenshot("artefacts-menu");
             await menu.getByRole("menuitem", { name: "Delete Artefact" }).click();
@@ -138,6 +150,8 @@ export default [
             await eventually(() => !frontend.artefacts.includes(artefact), "the artefact is deleted");
             await icons(window).nth(1).waitFor({ state: "detached" });
             assert.deepEqual(checkout.artefacts, [created]);
+            await details.getByText("src/cart.ts:4-6").waitFor({ state: "detached" });
+            await details.getByText("src/cart.ts:10-11").waitFor();
         }
     },
     {

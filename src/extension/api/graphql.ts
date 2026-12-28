@@ -43,6 +43,11 @@ function isTokenRejection(error: GraphQLErrorEntry): boolean {
 }
 
 function errorMessage(errors: GraphQLErrorEntry[]): string | undefined {
-    const messages = errors.map((error) => error.message).filter((message) => typeof message === "string" && message);
+    const messages = errors
+        .map((error) => error.message)
+        .filter((message) => typeof message === "string")
+        // graphql-java puts the path of the field in front
+        .map((message) => message.replace(/^Exception while fetching data \(.*?\) : /, ""))
+        .filter((message) => message !== "");
     return messages.length > 0 ? [...new Set(messages)].join("\n") : undefined;
 }

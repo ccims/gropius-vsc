@@ -40,7 +40,11 @@ it("gets another token once if the server rejects it", async () => {
 });
 
 it("throws the messages of the server, without another try for a missing permission", async () => {
-    const error = { message: "No permission", path: ["currentUser"], extensions: { status: 403 } };
+    const error = {
+        message: "Exception while fetching data (/currentUser) : No permission",
+        path: ["currentUser"],
+        extensions: { status: 403 }
+    };
     gropius.graphql = () => ({ data: null, errors: [error, error] });
     await expect(api.query(CurrentUserDocument)).rejects.toThrow(/^No permission$/);
     expect(session.invalidate).not.toHaveBeenCalled();
