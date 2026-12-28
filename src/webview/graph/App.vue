@@ -7,6 +7,7 @@
             @pointerdown="pressedAt = { x: $event.clientX, y: $event.clientY }"
             @click="onClick"
             @keydown="onKeydown"
+            @focusin="onFocus"
         >
             <!-- replaced by the editor -->
             <div :id="CONTAINER_ID"></div>
@@ -158,6 +159,22 @@ async function onKeydown(event: KeyboardEvent) {
     }
 }
 
+/** The browser cannot scroll the graph to the element the keyboard has reached */
+async function onFocus(event: FocusEvent) {
+    const target = event.target as Element;
+    if (!target.matches(`[${ELEMENT_ATTRIBUTE}]:focus-visible`)) {
+        return;
+    }
+    const shape = target.querySelector("path")!.getBoundingClientRect();
+    const { width, height } = canvasSize();
+    if (shape.left < 0 || shape.top < 0 || shape.right > width || shape.bottom > height) {
+        const { scroll, zoom } = await editor.getViewport();
+        const x = scroll.x + ((shape.left + shape.right) / 2 - width / 2) / zoom;
+        const y = scroll.y + ((shape.top + shape.bottom) / 2 - height / 2) / zoom;
+        await editor.setViewport({ zoom, scroll: { x, y } }, false);
+    }
+}
+
 function open(target: EventTarget | null) {
     const id = (target as Element).closest(`[${ELEMENT_ATTRIBUTE}]`)?.getAttribute(ELEMENT_ATTRIBUTE);
     if (id != null) {
@@ -194,6 +211,8 @@ onMounted(() => {
 .graph {
     position: relative;
     height: 100%;
+    /* unlike with hidden, the browser does not scroll it when an element outside gets the focus */
+    overflow: clip;
 }
 
 .canvas {
