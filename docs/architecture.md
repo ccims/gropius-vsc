@@ -28,16 +28,20 @@ The extension runs in the extension host of VS Code (`src/extension`, Node) and 
 
 ## Components of `src/webview/ui`
 
-| Component               | Props, events                                                                                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Markdown`              | `source: string`, `resolveImage?(id: string): Promise<string \| undefined>` (for `gropius-attachment:` images), `@open(url)`                                   |
-| `MarkdownEditor`        | `v-model: string`, `resolveImage`, `placeholder`; textarea with a preview                                                                                      |
-| `SearchSelect`          | Popover with a search field to pick an item: `search(query: string): Promise<T[]>`, slots `trigger` (gets `open()`) and `item`, `placeholder`, `@select(item)` |
-| `Section`               | Collapsible section: `title`, `count?`, slot `actions`, `v-model:open`                                                                                         |
-| `IssueIcon`             | `issue: { type: { iconPath }, state: { isOpen }, incomingRelations?, outgoingRelations? }`                                                                     |
-| `IconButton`            | `icon` (codicon name), `title`, `disabled`, `@click`                                                                                                           |
-| `UserChip`, `LabelChip` | `user`, `label`                                                                                                                                                |
-| `useAction()`           | Runs an async action: `{ run, running, error }`; the error is shown by `ErrorMessage`                                                                          |
+Every `main.ts` imports `ui/theme.css` once: it gives native controls the look of VS Code (`<button class="secondary">`, `<button class="plain">`) and contains the codicons.
+
+| Component                                  | Props, events                                                                                                                                                                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Markdown`                                 | `source: string`, `resolveImage?(id: string): Promise<string \| undefined>` (for `gropius-attachment:` images), `@open(url)`                                                                                                                |
+| `MarkdownEditor`                           | `v-model: string`, `resolveImage`, `placeholder`, `@open(url)`; textarea with a preview; exposes `focus()`                                                                                                                                  |
+| `SearchSelect`                             | Popover with a search field to pick an item (with an `id`): `search(query: string): Promise<T[]>`, slots `trigger` (gets `open()`, `isOpen`) and `item` (gets `item`, `active`), `placeholder`, `keepOpen` to pick several, `@select(item)` |
+| `Section`                                  | Collapsible section: `title`, `count?`, slot `actions`, `v-model:open`                                                                                                                                                                      |
+| `IssueIcon`                                | `issue: { type: { iconPath }, state: { isOpen }, incomingRelations?, outgoingRelations? }`                                                                                                                                                  |
+| `IconButton`                               | `icon` (codicon name), `title`, `disabled`, `@click`; `aria-pressed` and `aria-expanded` highlight it                                                                                                                                       |
+| `UserChip`, `LabelChip`                    | `user` (`avatarOnly` hides the name), `label`; the slot is for a button to remove it                                                                                                                                                        |
+| `ErrorMessage`                             | `message: string \| undefined`, shows nothing without one; the slot is for a button to try it again                                                                                                                                         |
+| `useAction()`                              | `{ run, running, error }`: `run(() => api.x())` runs an async action, the error is shown by `ErrorMessage`                                                                                                                                  |
+| `relativeTime(date)`, `absoluteTime(date)` | "3 days ago" for the text, the exact time for the tooltip                                                                                                                                                                                   |
 
 ## Artefact addresses
 
