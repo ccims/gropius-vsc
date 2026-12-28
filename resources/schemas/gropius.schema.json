@@ -1,0 +1,43 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Gropius mapping",
+    "description": "Which folders belong to which components of Gropius",
+    "type": "object",
+    "required": ["mappings"],
+    "properties": {
+        "mappings": {
+            "description": "The most specific folder wins",
+            "type": ["array", "null"],
+            "items": {
+                "type": "object",
+                "required": ["path"],
+                "properties": {
+                    "path": {
+                        "description": "Folder relative to this file, \"/\" for the folder of this file",
+                        "type": "string",
+                        "examples": ["/", "/frontend"]
+                    },
+                    "componentVersion": {
+                        "description": "Id of a version of a component",
+                        "type": "string"
+                    },
+                    "component": {
+                        "description": "Id of a component. All its versions are mapped, or those in the project.",
+                        "type": "string"
+                    },
+                    "project": {
+                        "description": "Id of a project: only the versions of the component that are part of it are mapped",
+                        "type": "string"
+                    }
+                },
+                "oneOf": [
+                    {
+                        "required": ["componentVersion"],
+                        "not": { "anyOf": [{ "required": ["component"] }, { "required": ["project"] }] }
+                    },
+                    { "required": ["component"], "not": { "required": ["componentVersion"] } }
+                ]
+            }
+        }
+    }
+}

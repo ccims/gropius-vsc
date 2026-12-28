@@ -1,3 +1,4 @@
+# Only used if this folder is opened itself instead of test.code-workspace
 version: "1.0"
 rootFolders:
     - name: "unmapped-root"
