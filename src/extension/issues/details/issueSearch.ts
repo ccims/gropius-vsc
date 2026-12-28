@@ -8,11 +8,11 @@ import {
 } from "../../../gql/graphql";
 import type { DetailsArtefactFragment, DetailsRelatedIssueFragment } from "../../../gql/graphql";
 import type { AffectedEntity, Artefact, Label, RelatedIssue, User } from "../../../shared/issueApi";
+import { searchQuery } from "../../mapping/searchQuery";
 import type { Services } from "../../services";
 import { mappedEntities, withVersions } from "./affectedEntity";
 import { issueTrackables } from "./issueTrackables";
 import { artefactDetails } from "./loadedIssue";
-import { searchQuery } from "./searchQuery";
 
 const COUNT = 30;
 
@@ -23,7 +23,7 @@ export class IssueSearch {
     async labels(issueId: string, text: string): Promise<Label[]> {
         const trackables = (await issueTrackables(this.services, issueId)).map(({ id }) => id);
         const { searchLabels } = await this.services.api.query(SearchIssueLabelsDocument, {
-            query: searchQuery(text),
+            query: queryFor(text),
             count: COUNT,
             trackables
         });
@@ -32,7 +32,7 @@ export class IssueSearch {
 
     async users(issueId: string, text: string): Promise<User[]> {
         const { searchGropiusUsers } = await this.services.api.query(SearchAssignableUsersDocument, {
-            query: searchQuery(text),
+            query: queryFor(text),
             count: COUNT,
             issue: issueId
         });
@@ -54,15 +54,16 @@ export class IssueSearch {
         }
         const trackables = (await issueTrackables(this.services, issueId)).map(({ id }) => id);
         const { searchAffectedByIssues } = await api.query(SearchAffectedEntitiesDocument, {
-            query: searchQuery(text),
+            // versions are not part of the index, they are found with their component
+            query: queryFor(text.replace(/(^|\s)v?\d\S*/g, "")),
             count: COUNT,
             components: [...trackables, ...mapping.components.map(({ componentId }) => componentId)]
         });
         const words = text.toLowerCase().split(/\s+/);
-        return unique([
-            ...mapped.filter(({ name }) => words.every((word) => name.toLowerCase().includes(word))),
-            ...searchAffectedByIssues.flatMap(withVersions)
-        ]);
+        const hasAllWords = ({ name }: AffectedEntity) => words.every((word) => name.toLowerCase().includes(word));
+        const found = searchAffectedByIssues.flatMap(withVersions);
+        // the server also searches descriptions
+        return unique([...mapped.filter(hasAllWords), ...found.filter(hasAllWords), ...found]);
     }
 
     async artefacts(issueId: string, text: string): Promise<Artefact[]> {
@@ -72,7 +73,7 @@ export class IssueSearch {
     }
 
     private async issuesByText(text: string): Promise<DetailsRelatedIssueFragment[]> {
-        const variables = { query: searchQuery(text), count: COUNT };
+        const variables = { query: queryFor(text), count: COUNT };
         return (await this.services.api.query(SearchRelatableIssuesDocument, variables)).searchIssues;
     }
 
@@ -92,11 +93,16 @@ export class IssueSearch {
     private async artefactsOf(trackable: string, text: string): Promise<DetailsArtefactFragment[]> {
         const { node } = await this.services.api.query(SearchIssueArtefactsDocument, {
             trackable,
-            file: `(?i).*${text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}.*`,
+            file: `(?i:.*${text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}.*)`,
             count: COUNT
         });
         return node && "artefacts" in node ? node.artefacts.nodes : [];
     }
+}
+
+/** Without a word, everything is found */
+function queryFor(text: string): string {
+    return searchQuery(text) ?? "*";
 }
 
 function unique<T extends { id: string }>(items: T[]): T[] {
