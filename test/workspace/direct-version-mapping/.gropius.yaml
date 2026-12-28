@@ -1,0 +1,4 @@
+# The whole folder is one version of a component
+mappings:
+    - path: "/"
+      componentVersion: "88360715-4692-437f-90c3-c6fac0c6c8dc" # Order Service 2.4.0

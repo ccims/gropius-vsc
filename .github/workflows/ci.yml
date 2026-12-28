@@ -1,0 +1,71 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            # generates the GraphQL types the other steps need
+            - run: npm run build
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm test
+            - run: npm run package -- --out gropius-vsc.vsix
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: gropius-vsc
+                  path: gropius-vsc.vsix
+                  if-no-files-found: error
+
+    e2e:
+        needs: check
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                # the oldest version package.json allows and the current one
+                vscode: ["1.100.0", stable]
+        env:
+            VSCODE_VERSION: ${{ matrix.vscode }}
+            VSIX: gropius-vsc.vsix
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - uses: actions/cache@v6
+              if: matrix.vscode != 'stable'
+              with:
+                  path: .vscode-test/server-${{ matrix.vscode }}
+                  key: vscode-server-${{ matrix.vscode }}
+            - run: npm ci
+            - uses: actions/download-artifact@v8
+              with:
+                  name: gropius-vsc
+            - run: npm run test:e2e
+            - uses: actions/upload-artifact@v7
+              if: failure()
+              with:
+                  name: e2e-output-${{ matrix.vscode }}
+                  path: .vscode-test/output
+                  include-hidden-files: true

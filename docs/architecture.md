@@ -2,18 +2,18 @@
 
 The extension runs in the extension host of VS Code (`src/extension`, Node) and shows three webviews (`src/webview`, Vue). Both share the types in `src/shared` and the GraphQL types generated into `src/gql`.
 
-| Folder                             | Content                                                                                         |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/extension/services.ts`        | The interfaces the parts of the extension know of each other; `extension.ts` connects them      |
-| `src/extension/auth`               | Sign-in with the OAuth authorization code flow (PKCE), session per server in the secret storage |
-| `src/extension/api`                | GraphQL client                                                                                  |
-| `src/extension/mapping`            | `.gropius.yaml`: which folder belongs to which component; the _Components_ tree                 |
-| `src/extension/artefacts`          | Artefacts in the editor, portable artefact addresses                                            |
-| `src/extension/issues`             | The extension side of the issue list and the issue details, `navigation.ts` connects them       |
-| `src/extension/graph`              | Loads and opens the graphs                                                                      |
-| `src/webview/ui`                   | Components shared by the webviews                                                               |
-| `src/webview/{issues,issue,graph}` | One bundle each                                                                                 |
-| `src/graphql`                      | All queries, checked against `schema.graphql` when the types are generated                      |
+| Folder                             | Content                                                                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/extension/services.ts`        | The interfaces the parts of the extension know of each other; `extension.ts` connects them                                                   |
+| `src/extension/auth`               | Sign-in with the OAuth authorization code flow (PKCE), session per server in an encrypted file all windows share (key in the secret storage) |
+| `src/extension/api`                | GraphQL client                                                                                                                               |
+| `src/extension/mapping`            | `.gropius.yaml`: which folder belongs to which component; the _Components_ tree                                                              |
+| `src/extension/artefacts`          | Artefacts in the editor, portable artefact addresses                                                                                         |
+| `src/extension/issues`             | The extension side of the issue list and the issue details, `navigation.ts` connects them                                                    |
+| `src/extension/graph`              | Loads and opens the graphs                                                                                                                   |
+| `src/webview/ui`                   | Components shared by the webviews                                                                                                            |
+| `src/webview/{issues,issue,graph}` | One bundle each                                                                                                                              |
+| `src/graphql`                      | All queries, checked against `schema.graphql` when the types are generated                                                                   |
 
 ## Rules
 
@@ -39,6 +39,7 @@ Every `main.ts` imports `ui/theme.css` once: it gives native controls the look o
 | `IssueIcon`                                | `issue: { type: { iconPath }, state: { isOpen }, incomingRelations?, outgoingRelations? }`                                                                                                                                                  |
 | `IconButton`                               | `icon` (codicon name), `title`, `disabled`, `@click`; `aria-pressed` and `aria-expanded` highlight it                                                                                                                                       |
 | `UserChip`, `LabelChip`                    | `user` (`avatarOnly` hides the name), `label`; the slot is for a button to remove it                                                                                                                                                        |
+| `TemplatedFieldInput`                      | `schema` (JSON Type Definition), `v-model: unknown`: null if it is empty, undefined if it is not valid; `fieldInput(schema)` and `initialValue(schema)` in `templatedField.ts`                                                              |
 | `ErrorMessage`                             | `message: string \| undefined`, shows nothing without one; the slot is for a button to try it again                                                                                                                                         |
 | `useAction()`                              | `{ run, running, error }`: `run(() => api.x())` runs an async action, the error is shown by `ErrorMessage`                                                                                                                                  |
 | `relativeTime(date)`, `absoluteTime(date)` | "3 days ago" for the text, the exact time for the tooltip                                                                                                                                                                                   |

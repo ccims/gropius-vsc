@@ -17,7 +17,11 @@ export function activate(context: vscode.ExtensionContext): void {
     const api = registerApi(session, log);
     const mapping = registerMapping(context, { log, session, api });
     const issues = new IssueNavigator();
-    context.subscriptions.push(issues);
+    // the components show how many issues are open
+    context.subscriptions.push(
+        issues,
+        issues.onDidChangeIssue(() => void mapping.refresh())
+    );
     const services: Services = { context, log, session, api, mapping, issues };
     registerIssueList(services);
     registerIssueDetails(services);

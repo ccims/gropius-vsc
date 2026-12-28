@@ -1,0 +1,76 @@
+# Everything the server knows about the entries of all .gropius.yaml files
+query mappedComponents($components: [ID!]!, $versions: [ID!]!, $projects: [ID!]!) {
+    components(filter: { or: [{ id: { in: $components } }, { versions: { any: { id: { in: $versions } } } }] }) {
+        nodes {
+            id
+            name
+            description
+            issues(first: 0, filter: { state: { isOpen: { eq: true } } }) {
+                totalCount
+            }
+            versions(filter: { or: [{ id: { in: $versions } }, { component: { id: { in: $components } } }] }) {
+                nodes {
+                    id
+                    version
+                    # also contains the issues that affect the whole component
+                    aggregatedIssues(filter: { isOpen: { eq: true } }) {
+                        nodes {
+                            count
+                        }
+                    }
+                }
+            }
+        }
+    }
+    projects(filter: { id: { in: $projects } }) {
+        nodes {
+            id
+            name
+            components(filter: { component: { id: { in: $components } } }) {
+                nodes {
+                    id
+                }
+            }
+        }
+    }
+}
+
+fragment ComponentChoice on Component {
+    id
+    name
+    description
+}
+
+query searchComponentsToMap($query: String!, $count: Int!) {
+    searchComponents(query: $query, first: $count) {
+        ...ComponentChoice
+    }
+}
+
+query firstComponentsToMap($count: Int!) {
+    components(first: $count, orderBy: [{ field: NAME }]) {
+        nodes {
+            ...ComponentChoice
+        }
+    }
+}
+
+query versionsToMap($component: ID!) {
+    node(id: $component) {
+        ... on Component {
+            versions {
+                nodes {
+                    id
+                    version
+                    tags
+                    includingProjects {
+                        nodes {
+                            id
+                            name
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
