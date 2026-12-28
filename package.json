@@ -200,6 +200,16 @@
                 "enablement": "gropius.issueShown"
             },
             {
+                "command": "gropius.issues.openInBrowser",
+                "title": "Open in Browser",
+                "category": "Gropius"
+            },
+            {
+                "command": "gropius.issues.showGraph",
+                "title": "Show Issue Graph",
+                "category": "Gropius"
+            },
+            {
                 "command": "gropius.showIssuesAtCursor",
                 "title": "Show Issues of This Line",
                 "category": "Gropius",
@@ -348,7 +358,27 @@
                     "group": "mapping"
                 }
             ],
+            "webview/context": [
+                {
+                    "command": "gropius.issues.showGraph",
+                    "when": "webviewId == 'gropius.issues' && webviewSection == 'issue'",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "gropius.issues.openInBrowser",
+                    "when": "webviewId == 'gropius.issues' && webviewSection == 'issue'",
+                    "group": "navigation@2"
+                }
+            ],
             "commandPalette": [
+                {
+                    "command": "gropius.issues.openInBrowser",
+                    "when": "false"
+                },
+                {
+                    "command": "gropius.issues.showGraph",
+                    "when": "false"
+                },
                 {
                     "command": "gropius.showIssues",
                     "when": "false"

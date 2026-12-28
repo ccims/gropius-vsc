@@ -1,9 +1,9 @@
 <template>
-    <svg class="issue-icon" viewBox="0 0 24 24" role="img" :aria-label="title">
+    <svg class="issue-icon" viewBox="-5 0 34 24" role="img" :aria-label="title">
         <title>{{ title }}</title>
         <path class="type" :class="issue.state.isOpen ? 'open' : 'closed'" :d="issue.type.iconPath" />
-        <polygon v-if="issue.incomingRelations?.totalCount" class="incoming" points="0 7.5 0 16.5 6 12" />
-        <polygon v-if="issue.outgoingRelations?.totalCount" class="outgoing" points="18 7.5 18 16.5 24 12" />
+        <polygon v-if="issue.incomingRelations?.totalCount" class="incoming" points="-5 7.5 -5 16.5 0 12" />
+        <polygon v-if="issue.outgoingRelations?.totalCount" class="outgoing" points="24 7.5 24 16.5 29 12" />
     </svg>
 </template>
 <script setup lang="ts">
@@ -26,7 +26,7 @@ const title = computed(() => {
 <style scoped>
 .issue-icon {
     flex: none;
-    width: 20px;
+    width: 27px;
     height: 20px;
 }
 

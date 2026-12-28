@@ -142,13 +142,13 @@ function openLink(event: MouseEvent): void {
 
 .markdown :deep(:is(th, td)) {
     padding: 3px 8px;
-    border: 1px solid var(--vscode-widget-border, var(--vscode-textSeparator-foreground));
+    border: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
 }
 
 .markdown :deep(hr) {
     height: 1px;
     border: 0;
-    background: var(--vscode-textSeparator-foreground);
+    background: color-mix(in srgb, currentcolor 25%, transparent);
 }
 
 .markdown :deep(img) {

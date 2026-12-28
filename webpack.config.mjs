@@ -45,6 +45,8 @@ export default (_env, argv) => {
                 graph: "./src/webview/graph/main.ts"
             },
             output: { path: path.join(root, "out", "webview"), filename: "[name].js" },
+            // webpack 5.114 compresses elkjs, which arranges the graphs, to invalid JavaScript
+            optimization: { minimizeOptions: { javascript: { compress: false } } },
             resolve: { extensions: [".ts", ".js", ".vue"] },
             module: {
                 rules: [

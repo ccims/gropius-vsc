@@ -1,0 +1,44 @@
+/** A component version or the issues of one, by the start of its label */
+const element = (graph, label) => graph.locator(`[data-element][aria-label^="${label}"]`);
+
+/** @type {import("../harness/scenario.mjs").Scenario[]} */
+export default [
+    {
+        name: "the graphs show the workspace and an issue, also after a reload",
+        only: "mock",
+        async run({ window, signIn, mock }) {
+            const { page } = window;
+            await signIn();
+            await window.view("Components").getByText("Shop frontend").first().waitFor();
+            await window.runCommand("Gropius: Show Workspace Graph");
+            await page.getByRole("tab", { name: "Workspace Graph" }).waitFor();
+            const workspaceGraph = await window.webview("graph");
+            await element(workspaceGraph, "Shop frontend 2.0, mapped").waitFor();
+            await element(workspaceGraph, "Shop backend 1.0, mapped").waitFor();
+            await window.screenshot("workspace-graph");
+
+            // there is only one issue behind it, so it is opened at once
+            await element(workspaceGraph, "Shop frontend: 1 × Bug, open").locator(".issue-type-folder").click();
+            await window.view("Issue Details").getByRole("button", { name: "Show Issue Graph" }).click();
+            const issueTab = page.getByRole("tab", { name: mock.fixtures.checkout.title });
+            await issueTab.waitFor();
+            const showsIssueGraph = async () => {
+                const issueGraph = await window.webview("graph");
+                await element(issueGraph, "Shop backend: 1 × Bug, open").waitFor();
+                await issueGraph.locator(".sprotty .issue-relation").first().waitFor({ state: "attached" });
+            };
+            await showsIssueGraph();
+            await window.screenshot("issue-graph");
+
+            await window.runCommand("Developer: Reload Window");
+            await window.view("Components").getByRole("button", { name: "Sign In" }).waitFor();
+            await issueTab.waitFor();
+            const reloaded = await window.webview("graph");
+            await reloaded.getByRole("alert").waitFor();
+            await window.screenshot("issue-graph-signed-out");
+            await signIn();
+            await showsIssueGraph();
+            await window.screenshot("issue-graph-reloaded");
+        }
+    }
+];

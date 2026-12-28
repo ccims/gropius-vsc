@@ -1,0 +1,165 @@
+# The connections have no `first`: the server returns all their nodes then
+
+query graphComponentVersions($ids: [ID!]!) {
+    components(filter: { versions: { any: { id: { in: $ids } } } }) {
+        nodes {
+            id
+            versions(filter: { id: { in: $ids } }) {
+                nodes {
+                    ...GraphComponentVersion
+                }
+            }
+        }
+    }
+}
+
+query graphIssue($id: ID!) {
+    node(id: $id) {
+        __typename
+        ... on Issue {
+            ...GraphAffectingIssue
+            incomingRelations {
+                nodes {
+                    issue {
+                        ...GraphAffectingIssue
+                    }
+                }
+            }
+            outgoingRelations {
+                nodes {
+                    relatedIssue {
+                        ...GraphAffectingIssue
+                    }
+                }
+            }
+        }
+    }
+}
+
+query graphAggregatedIssue($id: ID!) {
+    node(id: $id) {
+        __typename
+        ... on AggregatedIssue {
+            issues {
+                nodes {
+                    id
+                    title
+                }
+            }
+        }
+    }
+}
+
+fragment GraphComponentVersion on ComponentVersion {
+    ...GraphRelationPartner
+    version
+    component {
+        id
+        name
+        template {
+            ...GraphShape
+        }
+    }
+    interfaceDefinitions {
+        nodes {
+            visibleInterface {
+                ...GraphRelationPartner
+            }
+            interfaceSpecificationVersion {
+                version
+                interfaceSpecification {
+                    name
+                    template {
+                        ...GraphShape
+                    }
+                }
+            }
+        }
+    }
+}
+
+fragment GraphRelationPartner on RelationPartner {
+    id
+    aggregatedIssues {
+        nodes {
+            id
+            count
+            isOpen
+            type {
+                name
+                iconPath
+            }
+            outgoingRelations {
+                nodes {
+                    count
+                    end {
+                        id
+                    }
+                }
+            }
+        }
+    }
+    outgoingRelations {
+        nodes {
+            id
+            end {
+                id
+            }
+            template {
+                name
+                markerType
+                stroke {
+                    color
+                    dash
+                }
+            }
+        }
+    }
+}
+
+fragment GraphShape on RelationPartnerTemplate {
+    shapeType
+    shapeRadius
+    fill {
+        color
+    }
+    stroke {
+        color
+        dash
+    }
+}
+
+fragment GraphAffectingIssue on Issue {
+    id
+    title
+    aggregatedBy {
+        nodes {
+            id
+            relationPartner {
+                ... on ComponentVersion {
+                    ...GraphCandidateVersion
+                }
+                ... on Interface {
+                    interfaceDefinition {
+                        componentVersion {
+                            ...GraphCandidateVersion
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fragment GraphCandidateVersion on ComponentVersion {
+    id
+    component {
+        id
+    }
+    incomingRelations {
+        totalCount
+    }
+    outgoingRelations {
+        totalCount
+    }
+}

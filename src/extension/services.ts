@@ -1,5 +1,8 @@
 import type * as vscode from "vscode";
 import type { TypedDocumentString } from "../gql/graphql";
+import type { IssueScope, MappedVersion } from "../shared/issueScope";
+
+export type { IssueScope, MappedVersion };
 
 /** What the parts of the extension offer to each other. They only know these interfaces, extension.ts connects them. */
 export interface Services {
@@ -44,11 +47,6 @@ export interface GropiusApi {
     fetch(path: string, init?: RequestInit): Promise<Response>;
 }
 
-export interface MappedVersion {
-    id: string;
-    version: string;
-}
-
 /** One entry of a `.gropius.yaml`, with what the server knows about it */
 export interface MappedComponent {
     /** The folder (or file) in the workspace that contains the component */
@@ -70,13 +68,6 @@ export interface ComponentMapping {
     /** The most specific mapping wins */
     forUri(uri: vscode.Uri): MappedComponent | undefined;
     refresh(): Promise<void>;
-}
-
-/** Which issues are listed: those of a component, or only those that affect one of its versions */
-export interface IssueScope {
-    componentId: string;
-    componentName: string;
-    version?: MappedVersion;
 }
 
 /** Selects issues in the views and tells the others about changes */
