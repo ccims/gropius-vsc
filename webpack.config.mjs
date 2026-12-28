@@ -50,7 +50,9 @@ export default (_env, argv) => {
                 rules: [
                     { test: /\.vue$/, loader: "vue-loader" },
                     typescript({ configFile: "tsconfig.webview.json", appendTsSuffixTo: [/\.vue$/] }),
-                    { test: /\.css$/, use: ["style-loader", "css-loader"] }
+                    { test: /\.css$/, use: ["style-loader", "css-loader"] },
+                    // the font of the icons; a file would need a public path, which differs for every webview
+                    { test: /\.ttf$/, type: "asset/inline" }
                 ]
             },
             plugins: [
