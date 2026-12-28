@@ -13,8 +13,9 @@
             </div>
             <SearchSelect
                 keep-open
-                :search="searchOptions"
+                :search="options.search"
                 placeholder="Filter by type, label, …"
+                @open="options.reset"
                 @select="saved.filter = toggleOption(saved.filter, $event)"
             >
                 <template #trigger="{ open, isOpen }">
@@ -60,6 +61,7 @@ import { computed } from "vue";
 import { generalFilters } from "../../shared/issueListApi";
 import type { FilterKind, FilterOption, SortField } from "../../shared/issueListApi";
 import IconButton from "../ui/IconButton.vue";
+import { localSearch } from "../ui/localSearch";
 import SearchSelect from "../ui/SearchSelect.vue";
 import { client } from "./client";
 import FilterName from "./FilterName.vue";
@@ -90,13 +92,14 @@ const direction = computed(() => {
     return saved.sort.descending ? "Descending" : "Ascending";
 });
 
-async function searchOptions(query: string): Promise<FilterOption[]> {
-    const options = [...generalFilters, ...(await client.api.filterOptions(props.componentId))];
-    const words = query.toLowerCase().split(/\s+/);
-    return options.filter(({ kind, name }) =>
-        words.every((word) => name.toLowerCase().includes(word) || kindNames[kind]?.toLowerCase().startsWith(word))
-    );
-}
+const options = localSearch(
+    async () => [...generalFilters, ...(await client.api.filterOptions(props.componentId))],
+    (query) => {
+        const words = query.toLowerCase().split(/\s+/);
+        return ({ kind, name }: FilterOption) =>
+            words.every((word) => name.toLowerCase().includes(word) || kindNames[kind]?.toLowerCase().startsWith(word));
+    }
+);
 </script>
 <style scoped>
 .filter-bar {

@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 import type { Ref } from "vue";
 import type { HistoryItem, IssueApi, IssueDetails, IssueEvents } from "../../shared/issueApi";
 import type { ExtensionClient } from "../extensionClient";
-import { useAction } from "../ui/useAction";
+import { useLoading } from "../ui/useAction";
 import type { ViewState } from "./viewState";
 
 export interface IssueStore {
@@ -30,10 +30,9 @@ export function useIssueStore(client: ExtensionClient<IssueApi, IssueEvents>, vi
     const issue = shallowRef<IssueDetails>();
     const history = shallowRef<HistoryItem[]>([]);
     const missing = ref(false);
-    const { run, running, error } = useAction();
+    const { run, running, error } = useLoading();
     const changes = ref(0);
     let current: Promise<void> = Promise.resolve();
-    let lastRequest = 0;
 
     function show(id: string | undefined): void {
         if (id !== issueId.value) {
@@ -67,13 +66,12 @@ export function useIssueStore(client: ExtensionClient<IssueApi, IssueEvents>, vi
 
     async function load(): Promise<void> {
         const id = issueId.value;
-        const request = ++lastRequest;
         const loaded = await run(async () =>
             id === undefined
                 ? undefined
                 : { issue: await api.load(id), history: viewState.showHistory ? await api.history(id) : [] }
         );
-        if (request === lastRequest && loaded) {
+        if (loaded) {
             issue.value = loaded.issue;
             history.value = loaded.history;
             missing.value = loaded.issue === undefined;

@@ -4,6 +4,7 @@
         placeholder="Search artefacts by file"
         :search="(query) => api.searchArtefacts(issue.id, query)"
         :existing="existing"
+        :disabled="disabled"
         @add="emit('add', $event)"
     >
         <template #item="{ item }">
@@ -17,7 +18,7 @@ import AddButton from "./AddButton.vue";
 import { useIssue } from "./issueContext";
 
 /** Finds the artefacts of the components and projects the issue is on */
-defineProps<{ existing: Artefact[] }>();
+defineProps<{ existing: Artefact[]; disabled?: boolean }>();
 const emit = defineEmits<{ add: [artefact: Artefact] }>();
 const { issue, api } = useIssue();
 </script>

@@ -1,7 +1,7 @@
 import { ref, shallowRef, watch } from "vue";
-import type { IssueListItem, IssueRequest } from "../../shared/issueListApi";
+import type { IssueListItem } from "../../shared/issueListApi";
 import type { IssueScope } from "../../shared/issueScope";
-import { useAction } from "../ui/useAction";
+import { useLoading } from "../ui/useAction";
 import { client } from "./client";
 import { saved } from "./savedState";
 
@@ -10,7 +10,7 @@ const SEARCH_DELAY = 250;
 
 /** The issues of the scope that match the search and the filter, loaded page by page */
 export function useIssueList(scope: () => IssueScope | undefined) {
-    const { run, running, error } = useAction();
+    const { run, running, error } = useLoading();
     const search = ref("");
     const issues = shallowRef<IssueListItem[]>([]);
     const total = ref<number>();
@@ -19,24 +19,12 @@ export function useIssueList(scope: () => IssueScope | undefined) {
     const loaded = ref(false);
     /** Increases whenever the list starts from the top again */
     const generation = ref(0);
-    let lastRequest = 0;
 
     async function load(skip: number, first: number): Promise<void> {
         const current = scope();
-        const request = ++lastRequest;
-        if (!current) {
-            return;
-        }
-        const query: IssueRequest = {
-            scope: current,
-            search: search.value,
-            filter: saved.filter,
-            sort: saved.sort,
-            skip,
-            first
-        };
-        const page = await run(() => client.api.issues(query));
-        if (request !== lastRequest || !page) {
+        const options = { search: search.value, filter: saved.filter, sort: saved.sort, skip, first };
+        const page = await run(async () => (current ? client.api.issues({ scope: current, ...options }) : undefined));
+        if (!page) {
             return;
         }
         const before = issues.value.slice(0, skip);

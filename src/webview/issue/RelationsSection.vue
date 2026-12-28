@@ -20,7 +20,9 @@
                 :key="relation.id"
                 :remove-title="relation.canManage ? 'Remove the relation' : undefined"
                 :disabled="running"
-                @remove="run(() => change((issueId) => api.removeRelation(issueId, reference(relation))))"
+                @remove="
+                    keepFocus(() => run(() => change((issueId) => api.removeRelation(issueId, reference(relation)))))
+                "
             >
                 <span
                     class="codicon"
@@ -62,6 +64,7 @@ import ItemRow from "./ItemRow.vue";
 import OptionSelect from "./OptionSelect.vue";
 import RelatedIssueName from "./RelatedIssueName.vue";
 import { useIssue } from "./issueContext";
+import { keepFocus } from "./keepFocus";
 
 const { issue, api, change } = useIssue();
 const { run, running, error } = useAction();

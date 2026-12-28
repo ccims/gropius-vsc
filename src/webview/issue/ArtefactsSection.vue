@@ -18,7 +18,7 @@
                 :key="artefact.id"
                 :remove-title="issue.canManage ? `Remove ${artefact.label} from the issue` : undefined"
                 :disabled="running"
-                @remove="run(() => change((issueId) => api.removeArtefact(issueId, artefact.id)))"
+                @remove="keepFocus(() => run(() => change((issueId) => api.removeArtefact(issueId, artefact.id))))"
             >
                 <ArtefactLink :artefact="artefact" />
             </ItemRow>
@@ -34,6 +34,7 @@ import ArtefactLink from "./ArtefactLink.vue";
 import DetailsSection from "./DetailsSection.vue";
 import ItemRow from "./ItemRow.vue";
 import { useIssue } from "./issueContext";
+import { keepFocus } from "./keepFocus";
 
 const { issue, api, change } = useIssue();
 const { run, running, error } = useAction();

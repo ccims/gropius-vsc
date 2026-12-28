@@ -1,15 +1,28 @@
 <template>
     <span class="label-chip" :style="{ '--label-color': label.color }" :title="title">
         <span class="ellipsis">{{ label.name }}</span>
-        <!-- for example a button to remove it -->
-        <slot></slot>
+        <button
+            v-if="removeTitle"
+            type="button"
+            class="plain remove codicon codicon-close"
+            :title="removeTitle"
+            :aria-label="removeTitle"
+            :disabled="disabled"
+            @click="emit('remove')"
+        ></button>
     </span>
 </template>
 <script setup lang="ts">
 import { computed } from "vue";
 import type { Label } from "./types";
 
-const props = defineProps<{ label: Label }>();
+const props = defineProps<{
+    label: Label;
+    /** Without it, the label has no button to remove it */
+    removeTitle?: string;
+    disabled?: boolean;
+}>();
+const emit = defineEmits<{ remove: [] }>();
 
 const title = computed(() => [props.label.name, props.label.description].filter(Boolean).join(": "));
 </script>
@@ -26,5 +39,9 @@ const title = computed(() => [props.label.name, props.label.description].filter(
     background: color-mix(in srgb, var(--label-color) 22%, transparent);
     font-size: 0.85em;
     line-height: 16px;
+}
+
+.remove.codicon {
+    font-size: 12px;
 }
 </style>

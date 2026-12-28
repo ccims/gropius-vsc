@@ -1,13 +1,27 @@
 <template>
     <form class="new-label" @submit.prevent="create" @keydown.esc.prevent="emit('close')">
         <div class="name">
-            <input v-model="color" type="color" aria-label="Color" title="Color" />
-            <input ref="input" v-model="name" type="text" placeholder="Name" aria-label="Name" required />
+            <input v-model="draft.color" type="color" aria-label="Color" title="Color" />
+            <input
+                ref="input"
+                v-model="draft.name"
+                type="text"
+                placeholder="Name"
+                aria-label="Name"
+                required
+                :readonly="running"
+            />
         </div>
-        <input v-model="description" type="text" placeholder="Description" aria-label="Description" />
+        <input
+            v-model="draft.description"
+            type="text"
+            placeholder="Description"
+            aria-label="Description"
+            :readonly="running"
+        />
         <select
             v-if="issue.canCreateLabelsOn.length > 1"
-            v-model="trackableId"
+            v-model="draft.trackableId"
             aria-label="Create it on"
             title="The component or project the label belongs to"
         >
@@ -17,32 +31,31 @@
         </select>
         <ErrorMessage :message="error" />
         <div class="buttons">
-            <button type="submit" :disabled="running || !name.trim()">Create</button>
+            <button type="submit" :disabled="running || !draft.name.trim()">Create</button>
             <button type="button" class="secondary" @click="emit('close')">Cancel</button>
         </div>
     </form>
 </template>
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from "vue";
+import { onMounted, useTemplateRef } from "vue";
 import ErrorMessage from "../ui/ErrorMessage.vue";
 import { useAction } from "../ui/useAction";
 import { useIssue } from "./issueContext";
+import type { LabelDraft } from "./viewState";
 
+const draft = defineModel<LabelDraft>({ required: true });
 const emit = defineEmits<{ close: [] }>();
 const { issue, api, change } = useIssue();
 const { run, running, error } = useAction();
 
 const input = useTemplateRef("input");
-const name = ref("");
-const description = ref("");
-const color = ref("#3794ff");
-const trackableId = ref(issue.value.canCreateLabelsOn[0].id);
 
 onMounted(() => input.value?.focus());
 
 async function create(): Promise<void> {
-    const label = { name: name.value.trim(), description: description.value.trim(), color: color.value };
-    if (await run(() => change((issueId) => api.createLabel(issueId, trackableId.value, label)))) {
+    const { name, description, color, trackableId } = draft.value;
+    const label = { name: name.trim(), description: description.trim(), color };
+    if (await run(() => change((issueId) => api.createLabel(issueId, trackableId, label)))) {
         emit("close");
     }
 }

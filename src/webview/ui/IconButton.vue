@@ -1,12 +1,12 @@
 <template>
     <button type="button" class="icon-button" :title="title" :aria-label="title" :disabled="disabled">
-        <span class="codicon" :class="`codicon-${icon}`" aria-hidden="true"></span>
+        <slot><span class="codicon" :class="`codicon-${icon}`" aria-hidden="true"></span></slot>
     </button>
 </template>
 <script setup lang="ts">
 defineProps<{
-    /** Name of a codicon, https://microsoft.github.io/vscode-codicons/dist/codicon.html */
-    icon: string;
+    /** Name of a codicon, https://microsoft.github.io/vscode-codicons/dist/codicon.html. Not used with a slot. */
+    icon?: string;
     title: string;
     disabled?: boolean;
 }>();

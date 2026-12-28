@@ -2,11 +2,11 @@
     <span class="option-select">
         <select
             v-if="editable"
-            :value="modelValue ?? ''"
+            :value="(pending ? pending.value : modelValue) ?? ''"
             :title="title"
             :aria-label="label"
-            :disabled="running"
-            @change="select($event.target as HTMLSelectElement)"
+            :aria-busy="pending !== undefined"
+            @change="save(($event.target as HTMLSelectElement).value || null)"
         >
             <option v-if="emptyText || modelValue === null" value="" :disabled="!emptyText">
                 {{ emptyText ?? "Choose…" }}
@@ -21,7 +21,7 @@
 import { computed } from "vue";
 import type { Option } from "../../shared/issueApi";
 import ErrorMessage from "../ui/ErrorMessage.vue";
-import { useAction } from "../ui/useAction";
+import { useSaving } from "./useSaving";
 
 const props = defineProps<{
     modelValue: string | null;
@@ -32,17 +32,10 @@ const props = defineProps<{
     emptyText?: string;
     change: (id: string | null) => Promise<unknown>;
 }>();
-const { run, running, error } = useAction();
+const { save, pending, error } = useSaving((id: string | null) => props.change(id));
 
 const current = computed(() => props.options.find(({ id }) => id === props.modelValue));
 const title = computed(() => [props.label, current.value?.description].filter(Boolean).join(": "));
-
-async function select(element: HTMLSelectElement): Promise<void> {
-    await run(() => props.change(element.value || null));
-    if (error.value) {
-        element.value = props.modelValue ?? "";
-    }
-}
 </script>
 <style scoped>
 .option-select {

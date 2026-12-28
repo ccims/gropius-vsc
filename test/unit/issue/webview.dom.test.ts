@@ -1,121 +1,15 @@
 // @vitest-environment jsdom
-import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Comment, CommentChange, HistoryItem, IssueDetails, NewComment } from "../../../src/shared/issueApi";
-import type { WebviewMessage } from "../../../src/shared/rpc";
-import App from "../../../src/webview/issue/App.vue";
+import { flushPromises } from "@vue/test-utils";
+import { expect, test } from "vitest";
+import { api, comment, extension, issue, issueChanged, load, send, setUp, user } from "./webview.dom";
 
-const at = "2026-01-01T00:00:00Z";
-const user = { id: "bob", username: "bob", displayName: "Bob", avatar: "" };
-const comment = (changes: Partial<Comment>): Comment => ({
-    id: "comment",
-    text: "A comment",
-    createdAt: at,
-    createdBy: user,
-    isDeleted: false,
-    canEdit: true,
-    artefacts: [],
-    ...changes
-});
-const options = (...names: string[]) => names.map((name) => ({ id: name.toLowerCase(), name }));
-
-const issue = (changes: Partial<IssueDetails> = {}): IssueDetails => ({
-    id: "1",
-    title: "Checkout fails",
-    createdAt: at,
-    createdBy: user,
-    lastUpdatedAt: at,
-    canManage: true,
-    canComment: true,
-    canCreateLabelsOn: [],
-    type: { name: "Bug", iconPath: "" },
-    state: { name: "Open", isOpen: true },
-    incomingRelations: { totalCount: 0 },
-    outgoingRelations: { totalCount: 0 },
-    typeId: "bug",
-    stateId: "open",
-    priorityId: null,
-    options: {
-        types: options("Bug", "Task"),
-        states: options("Open", "Done"),
-        priorities: options("High"),
-        assignmentTypes: options("Reviewer"),
-        relationTypes: options("Blocks")
-    },
-    trackables: [{ id: "shop", name: "Shop" }],
-    labels: [{ id: "ux", name: "ux", description: "", color: "#ff0000" }],
-    assignments: [{ id: "a", user, typeId: null }],
-    assignedToMe: false,
-    fields: [{ name: "estimate", schema: { type: "float64" }, value: 3 }],
-    affects: [],
-    outgoing: [],
-    incoming: [],
-    artefacts: [],
-    description: comment({ id: "body", text: "What happens" }),
-    comments: [comment({})],
-    ...changes
-});
-
-let shown: IssueDetails | undefined;
-let state: unknown;
-const change = () => vi.fn(async (..._args: unknown[]): Promise<void> => undefined);
-const api = {
-    currentIssueId: vi.fn(async (): Promise<string | undefined> => "1"),
-    load: vi.fn(async (_id: string) => shown),
-    history: vi.fn(async (): Promise<HistoryItem[]> => []),
-    setState: change(),
-    setTitle: change(),
-    addComment: vi.fn(async (_issue: string, _comment: NewComment): Promise<void> => undefined),
-    updateComment: vi.fn(async (_issue: string, _id: string, _change: CommentChange): Promise<void> => undefined),
-    deleteComment: change()
-};
-
-const send = async (data: unknown) => {
-    window.dispatchEvent(new MessageEvent("message", { data }));
-    await flushPromises();
-};
-const issueChanged = (issueId: string | undefined) => send({ kind: "event", name: "issueChanged", value: { issueId } });
-
-/** The view as VS Code loads it, again whenever it was hidden */
-async function load() {
-    const wrapper = mount(App, { attachTo: document.body });
-    await flushPromises();
-    return {
-        wrapper,
-        text: () => wrapper.text(),
-        button: (name: string) =>
-            wrapper.findAll("button").find((button) => [button.text(), button.attributes("title")].includes(name))!,
-        editor: () => wrapper.find<HTMLTextAreaElement>(".comment-editor textarea")
-    };
-}
-
-enableAutoUnmount(afterEach);
-
-beforeEach(() => {
-    vi.clearAllMocks();
-    shown = issue();
-    state = undefined;
-    vi.stubGlobal("acquireVsCodeApi", () => ({
-        getState: () => state,
-        setState: (value: unknown) => (state = value),
-        postMessage(message: WebviewMessage) {
-            if (message.kind === "call") {
-                const { id, method, args } = message;
-                const run = api[method as keyof typeof api] as (...args: unknown[]) => Promise<unknown>;
-                run(...args).then(
-                    (value) => send({ kind: "result", id, value }),
-                    (error: Error) => send({ kind: "error", id, message: error.message })
-                );
-            }
-        }
-    }));
-});
+setUp();
 
 test("says what to do without an issue, and that an issue is gone", async () => {
     api.currentIssueId.mockResolvedValueOnce(undefined);
     const { text } = await load();
     expect(text()).toContain("Select an issue in the list");
-    shown = undefined;
+    extension.shown = undefined;
     await send({ kind: "event", name: "issueSelected", value: { issueId: "2" } });
     expect(api.load).toHaveBeenLastCalledWith("2");
     expect(text()).toContain("does not exist any more");
@@ -135,13 +29,13 @@ test("only loads again if the shown issue may have changed", async () => {
     const { text } = await load();
     await issueChanged("2");
     expect(api.load).toHaveBeenCalledTimes(1);
-    shown = issue({ title: "Renamed" });
+    extension.shown = issue({ title: "Renamed" });
     await issueChanged(undefined);
     expect(text()).toContain("Renamed");
 });
 
 test("offers no changes without the permission", async () => {
-    shown = issue({
+    extension.shown = issue({
         canManage: false,
         canComment: false,
         description: comment({ id: "body", canEdit: false }),
@@ -173,7 +67,7 @@ test("a comment being written survives hiding the view and changes by others", a
 
     const { button, editor } = await load();
     expect(editor().element.value).toBe("My answer");
-    shown = issue({ comments: [comment({}), comment({ id: "new", text: "Another one" })] });
+    extension.shown = issue({ comments: [comment({}), comment({ id: "new", text: "Another one" })] });
     await issueChanged("1");
     expect(editor().element.value).toBe("My answer");
 
@@ -189,14 +83,14 @@ test("a comment being written survives hiding the view and changes by others", a
 
 test("warns if somebody else changed the edited text", async () => {
     const artefact = (id: string) => ({ id, file: id, from: null, to: null, trackableId: "shop", label: id });
-    shown = issue({ comments: [comment({ artefacts: [artefact("a.ts"), artefact("b.ts")] })] });
+    extension.shown = issue({ comments: [comment({ artefacts: [artefact("a.ts"), artefact("b.ts")] })] });
     const { wrapper, text, button, editor } = await load();
     await button("Edit").trigger("click");
     await editor().setValue("Mine");
     await button("Remove a.ts").trigger("click");
     expect(text()).not.toContain("changed in the meantime");
 
-    shown = issue({ comments: [{ ...shown.comments[0], text: "Theirs" }] });
+    extension.shown = issue({ comments: [{ ...extension.shown.comments[0], text: "Theirs" }] });
     await issueChanged("1");
     expect(text()).toContain("changed in the meantime");
     expect(editor().element.value).toBe("Mine");
@@ -219,7 +113,7 @@ test("asks before a comment is deleted", async () => {
 
 test("waits for the changed issue, so the old value does not come back", async () => {
     api.setTitle.mockImplementationOnce(async (_issue, title) => {
-        shown = issue({ title: title as string });
+        extension.shown = issue({ title: title as string });
         await issueChanged("1");
     });
     const { wrapper, button } = await load();

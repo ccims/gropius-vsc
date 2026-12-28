@@ -1,7 +1,7 @@
 <template>
     <header class="issue-header">
         <form v-if="draft" class="title-form" @submit.prevent="save" @keydown.esc.prevent="draft = undefined">
-            <input ref="input" v-model="draft.text" type="text" aria-label="Title" required />
+            <input ref="input" v-model="draft.text" type="text" aria-label="Title" required :readonly="running" />
             <button type="submit" :disabled="running || !draft.text.trim()">Save</button>
             <button type="button" class="secondary" @click="draft = undefined">Cancel</button>
         </form>

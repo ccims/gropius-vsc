@@ -12,7 +12,7 @@
                 <span class="codicon codicon-chevron-down" aria-hidden="true"></span>
             </button>
         </ComponentSelect>
-        <SearchSelect :search="searchVersions" placeholder="Version" @select="selectVersion">
+        <SearchSelect :search="versions.search" placeholder="Version" @open="versions.reset" @select="selectVersion">
             <template #trigger="{ open, isOpen }">
                 <button
                     type="button"
@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import type { ComponentOption } from "../../shared/issueListApi";
 import type { IssueScope } from "../../shared/issueScope";
+import { localSearch } from "../ui/localSearch";
 import SearchSelect from "../ui/SearchSelect.vue";
 import { client } from "./client";
 import ComponentSelect from "./ComponentSelect.vue";
@@ -49,10 +50,10 @@ const props = defineProps<{ scope: IssueScope; total: number | undefined }>();
 
 const allVersions = { id: "", name: "All versions" };
 
-async function searchVersions(query: string): Promise<ComponentOption[]> {
-    const versions = await client.api.versions(props.scope.componentId);
-    return [allVersions, ...versions.map(({ id, version }) => ({ id, name: version }))].filter(byName(query));
-}
+const versions = localSearch(async (): Promise<ComponentOption[]> => {
+    const found = await client.api.versions(props.scope.componentId);
+    return [allVersions, ...found.map(({ id, version }) => ({ id, name: version }))];
+}, byName);
 
 function selectVersion({ id, name }: ComponentOption): void {
     const { componentId, componentName } = props.scope;

@@ -3,8 +3,10 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Markdown from "../../../src/webview/ui/Markdown.vue";
 import SearchSelect from "../../../src/webview/ui/SearchSelect.vue";
+import { localSearch } from "../../../src/webview/ui/localSearch";
 import { relativeTime } from "../../../src/webview/ui/relativeTime";
-import { useAction } from "../../../src/webview/ui/useAction";
+import { useAction, useLoading } from "../../../src/webview/ui/useAction";
+import { deferred } from "../deferred";
 
 const attachment = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
@@ -102,6 +104,30 @@ describe("SearchSelect", () => {
         expect(options()).toEqual(["Gamma"]);
     });
 
+    test("Enter does not pick an item of the text before", async () => {
+        const { wrapper } = await open();
+        input()!.value = "ga";
+        input()!.dispatchEvent(new Event("input"));
+        await press("Enter");
+        expect(wrapper.emitted("select")).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(300);
+        await press("Enter");
+        expect(wrapper.emitted("select")).toEqual([[all[2]]]);
+    });
+
+    test("Enter waits for the answer of the server", async () => {
+        const { wrapper } = await open(true);
+        const answer = deferred<typeof all>();
+        await wrapper.setProps({ search: () => answer.promise });
+        await press("Enter");
+        await press("Enter");
+        expect(wrapper.emitted("select")).toEqual([[all[0]]]);
+        answer.resolve(all.slice(1));
+        await flushPromises();
+        await press("Enter");
+        expect(wrapper.emitted("select")).toEqual([[all[0]], [all[1]]]);
+    });
+
     test("can stay open to pick several items, Escape closes it", async () => {
         const { wrapper } = await open(true);
         await press("Enter");
@@ -122,6 +148,31 @@ test("useAction reports the error until the next action", async () => {
     expect(error.value).toBe("No permission");
     expect(await run(async () => 1)).toBe(1);
     expect(error.value).toBeUndefined();
+});
+
+test("useLoading ignores the error and the result of an outdated action", async () => {
+    const { run, running, error } = useLoading();
+    const [first, second] = [deferred<number>(), deferred<number>()];
+    const results = [run(() => first.promise), run(() => second.promise)];
+    first.reject(new Error("No answer in time"));
+    expect(await results[0]).toBeUndefined();
+    expect([running.value, error.value]).toEqual([true, undefined]);
+    second.resolve(2);
+    expect(await results[1]).toBe(2);
+    expect(running.value).toBe(false);
+});
+
+test("localSearch loads once for each opening, again after an error", async () => {
+    const load = vi.fn(async () => ["Alpha", "Beta"]);
+    const { reset, search } = localSearch(load, (query) => (item) => item.includes(query));
+    load.mockRejectedValueOnce(new Error("There is no connection"));
+    await expect(search("")).rejects.toThrow("There is no connection");
+    expect(await search("")).toEqual(["Alpha", "Beta"]);
+    expect(await search("Be")).toEqual(["Beta"]);
+    expect(load).toHaveBeenCalledTimes(2);
+    reset();
+    await search("");
+    expect(load).toHaveBeenCalledTimes(3);
 });
 
 test("relativeTime", () => {

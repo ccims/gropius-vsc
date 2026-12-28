@@ -6,8 +6,7 @@
             :id="id"
             :model-value="value"
             :schema="field.schema"
-            :disabled="running"
-            @update:model-value="save"
+            @update:model-value="enter"
         />
         <template v-else>
             <span class="value">{{ text }}</span>
@@ -15,36 +14,47 @@
                 v-if="issue.canManage"
                 icon="edit"
                 :title="`Edit ${field.name}`"
-                :aria-expanded="editing"
-                @click="editing = !editing"
+                :aria-expanded="draft !== undefined"
+                @click="toggleForm"
             />
-            <form v-if="editing" class="parts" @submit.prevent="save(value)" @keydown.esc.prevent="editing = false">
-                <TemplatedFieldInput :id="id" v-model="value" :schema="field.schema" />
-                <button type="submit" :disabled="running || value === undefined">Save</button>
-                <button type="button" class="secondary" @click="editing = false">Cancel</button>
+            <form v-if="draft" class="parts" @submit.prevent="saveDraft" @keydown.esc.prevent="draft = undefined">
+                <TemplatedFieldInput
+                    :id="id"
+                    v-model="draft.value"
+                    v-model:text="draft.text"
+                    :schema="field.schema"
+                    :readonly="pending !== undefined"
+                />
+                <button type="submit" :disabled="pending !== undefined || draft.value === undefined">Save</button>
+                <button type="button" class="secondary" @click="draft = undefined">Cancel</button>
             </form>
         </template>
         <ErrorMessage class="error" :message="error" />
     </div>
 </template>
 <script setup lang="ts">
-import { computed, ref, useId, watch } from "vue";
+import { computed, nextTick, ref, useId, watch } from "vue";
 import type { TemplatedField } from "../../shared/issueApi";
 import ErrorMessage from "../ui/ErrorMessage.vue";
 import IconButton from "../ui/IconButton.vue";
 import TemplatedFieldInput from "../ui/TemplatedFieldInput.vue";
 import { absoluteTime } from "../ui/relativeTime";
 import { fieldInput, initialValue } from "../ui/templatedField";
-import { useAction } from "../ui/useAction";
 import { useIssue } from "./issueContext";
 import { readableValue } from "./readableValue";
+import { useSaving } from "./useSaving";
+import { draftKeys, useDraft } from "./viewState";
+import type { FieldDraft } from "./viewState";
 
 const props = defineProps<{ field: TemplatedField }>();
-const { issue, api, change } = useIssue();
-const { run, running, error } = useAction();
+const { issue, api, change, viewState } = useIssue();
+const { save, pending, error } = useSaving((entered) =>
+    change((issueId) => api.setField(issueId, props.field.name, entered))
+);
 
 const id = useId();
-const editing = ref(false);
+/** Only of a field that is entered as JSON, everything else is saved at once */
+const draft = useDraft<FieldDraft>(viewState, () => draftKeys.field(issue.value.id, props.field.name));
 /** What is entered, undefined if it is not valid */
 const value = ref<unknown>(props.field.value);
 
@@ -55,30 +65,39 @@ const text = computed(() =>
         : readableValue(props.field.value)
 );
 
-watch(editing, (started) => {
-    error.value = undefined;
-    if (started) {
-        value.value = props.field.value ?? initialValue(props.field.schema);
-    }
-});
 // every reload brings new objects, only another content matters
 watch(
     () => JSON.stringify(props.field.value),
     () => {
-        if (!editing.value) {
+        // while saving, it may be the value before the last one
+        if (!pending.value) {
             value.value = props.field.value;
         }
     }
 );
 
-async function save(entered: unknown): Promise<void> {
+function toggleForm(): void {
+    error.value = undefined;
+    draft.value = draft.value ? undefined : { value: props.field.value ?? initialValue(props.field.schema) };
+}
+
+async function enter(entered: unknown): Promise<boolean> {
     value.value = entered;
     if (entered === undefined) {
         error.value = "This value is not allowed";
     } else if (entered === null && input.value.required) {
         error.value = "A value is required";
-    } else if (await run(() => change((issueId) => api.setField(issueId, props.field.name, entered)))) {
-        editing.value = false;
+    } else if (await save(entered)) {
+        await nextTick();
+        value.value = props.field.value;
+        return true;
+    }
+    return false;
+}
+
+async function saveDraft(): Promise<void> {
+    if (await enter(draft.value!.value)) {
+        draft.value = undefined;
     }
 }
 </script>

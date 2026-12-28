@@ -15,5 +15,5 @@
         "noEmit": true
     },
     "include": ["src/extension/**/*.ts", "src/shared/**/*.ts", "src/gql/**/*.ts", "test/**/*.ts", "codegen.ts"],
-    "exclude": ["test/**/*.dom.test.ts"]
+    "exclude": ["test/**/*.dom.ts", "test/**/*.dom.test.ts"]
 }

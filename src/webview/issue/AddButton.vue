@@ -1,7 +1,7 @@
 <template>
-    <SearchSelect :search="searchNew" :placeholder="placeholder" keep-open @select="select">
+    <SearchSelect :search="searchNew" :placeholder="placeholder" keep-open @open="added.clear()" @select="select">
         <template #trigger="{ open, isOpen }">
-            <IconButton icon="add" :title="title" :aria-expanded="isOpen" @click="start(open)" />
+            <IconButton icon="add" :title="title" :disabled="disabled" :aria-expanded="isOpen" @click="open" />
         </template>
         <template #item="{ item }"><slot name="item" :item="item"></slot></template>
     </SearchSelect>
@@ -16,6 +16,7 @@ const props = defineProps<{
     placeholder: string;
     search: (query: string) => Promise<T[]>;
     existing: { id: string }[];
+    disabled?: boolean;
 }>();
 const emit = defineEmits<{ add: [item: T] }>();
 defineSlots<{ item(props: { item: T }): unknown }>();
@@ -23,14 +24,12 @@ defineSlots<{ item(props: { item: T }): unknown }>();
 /** Those that are not among the existing ones yet, because they are still being added */
 const added = new Set<string>();
 
-function start(open: () => void): void {
-    added.clear();
-    open();
-}
-
 function select(item: T): void {
-    added.add(item.id);
-    emit("add", item);
+    // it is still in the list until that is loaded again
+    if (!added.has(item.id)) {
+        added.add(item.id);
+        emit("add", item);
+    }
 }
 
 async function searchNew(query: string): Promise<T[]> {

@@ -7,6 +7,7 @@
                     :key="formatting.icon"
                     :icon="formatting.icon"
                     :title="formatting.title"
+                    :disabled="readonly"
                     @mousedown.prevent
                     @click="apply(formatting)"
                 />
@@ -29,6 +30,7 @@
             v-model="text"
             :placeholder="placeholder"
             :aria-label="placeholder"
+            :readonly="readonly"
             rows="5"
         ></textarea>
     </div>
@@ -41,7 +43,12 @@ import { format, formattings } from "./markdownFormatting";
 import type { Formatting } from "./markdownFormatting";
 import type { ResolveImage } from "./types";
 
-defineProps<{ resolveImage?: ResolveImage; placeholder?: string }>();
+defineProps<{
+    resolveImage?: ResolveImage;
+    placeholder?: string;
+    /** For example while the text is sent */
+    readonly?: boolean;
+}>();
 const emit = defineEmits<{
     /** A link in the preview was clicked */
     open: [url: string];

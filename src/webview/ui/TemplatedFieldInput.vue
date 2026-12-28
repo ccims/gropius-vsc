@@ -3,7 +3,7 @@
         v-if="input.kind === 'choice' || input.kind === 'boolean'"
         :value="value == null ? '' : String(value)"
         :required="input.required"
-        @change="value = chosen(($event.target as HTMLSelectElement).value)"
+        @change="set(chosen(($event.target as HTMLSelectElement).value))"
     >
         <option value="">{{ input.required ? "Choose…" : "None" }}</option>
         <option v-for="option in options" :key="option.value" :value="option.value">{{ option.text }}</option>
@@ -14,22 +14,23 @@
         rows="3"
         spellcheck="false"
         title="A value with several parts, written as JSON"
-        :value="json"
+        :value="text"
         :aria-invalid="value === undefined"
         :required="input.required"
-        @input="value = parsed($event.target as HTMLTextAreaElement)"
+        @input="enterJson($event.target as HTMLTextAreaElement)"
     ></textarea>
     <input
         v-else
         :type="inputTypes[input.kind]"
         :step="input.integer ? 1 : 'any'"
-        :value="input.kind === 'time' ? localTime : value"
+        :value="text"
         :required="input.required"
-        @change="value = entered($event.target as HTMLInputElement)"
+        @input="text = ($event.target as HTMLInputElement).value"
+        @change="set(entered($event.target as HTMLInputElement))"
     />
 </template>
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { fieldInput } from "./templatedField";
 
 const props = defineProps<{
@@ -38,6 +39,8 @@ const props = defineProps<{
 }>();
 /** null if it is empty, undefined if it is not valid */
 const value = defineModel<unknown>({ required: true });
+/** What is entered, also while it is not valid or not finished. Only needed to keep it somewhere else. */
+const text = defineModel<string>("text");
 
 const inputTypes = { text: "text", number: "number", time: "datetime-local" };
 
@@ -51,16 +54,40 @@ const options = computed(() =>
         : input.value.options.map((option) => ({ value: option, text: option }))
 );
 
-// only the first value: the text of the user is not formatted while typing
-const json = value.value == null ? "" : JSON.stringify(value.value, undefined, 2);
+text.value ??= formatted(value.value);
 
-const localTime = computed(() => {
-    if (typeof value.value !== "string") {
+/** The value of the text, to keep the text until the value is changed from outside */
+let own = JSON.stringify(value.value);
+watch(
+    () => JSON.stringify(value.value),
+    (current) => {
+        if (current !== own) {
+            own = current;
+            text.value = formatted(value.value);
+        }
+    }
+);
+
+function set(entered: unknown): void {
+    own = JSON.stringify(entered);
+    value.value = entered;
+}
+
+function formatted(current: unknown): string {
+    if (current == null) {
         return "";
     }
-    const date = new Date(value.value);
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-});
+    switch (input.value.kind) {
+        case "json":
+            return JSON.stringify(current, undefined, 2);
+        case "time": {
+            const date = new Date(String(current));
+            return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+        }
+        default:
+            return String(current);
+    }
+}
 
 function chosen(option: string): unknown {
     if (option === "") {
@@ -69,14 +96,15 @@ function chosen(option: string): unknown {
     return input.value.kind === "boolean" ? option === "true" : option;
 }
 
-function parsed(element: HTMLTextAreaElement): unknown {
-    // a form around it is not submitted then
+function enterJson(element: HTMLTextAreaElement): void {
+    text.value = element.value;
+    // a form around it is not submitted with it
     element.setCustomValidity("");
     try {
-        return element.value.trim() ? JSON.parse(element.value) : null;
+        set(element.value.trim() ? JSON.parse(element.value) : null);
     } catch {
         element.setCustomValidity("This is not valid JSON");
-        return undefined;
+        set(undefined);
     }
 }
 

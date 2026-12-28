@@ -27,7 +27,7 @@
                 :key="assignment.id"
                 :remove-title="issue.canManage ? `Remove the assignment of ${assignment.user.displayName}` : undefined"
                 :disabled="running"
-                @remove="run(() => change((issueId) => api.removeAssignment(issueId, assignment.id)))"
+                @remove="keepFocus(() => run(() => change((issueId) => api.removeAssignment(issueId, assignment.id))))"
             >
                 <UserChip :user="assignment.user" />
                 <OptionSelect
@@ -55,6 +55,7 @@ import DetailsSection from "./DetailsSection.vue";
 import ItemRow from "./ItemRow.vue";
 import OptionSelect from "./OptionSelect.vue";
 import { useIssue } from "./issueContext";
+import { keepFocus } from "./keepFocus";
 
 const { issue, api, change } = useIssue();
 const { run, running, error } = useAction();

@@ -6,16 +6,27 @@
             v-model="draft.text"
             :placeholder="placeholder"
             :resolve-image="resolveImage"
+            :readonly="running"
             @open="openUrl"
         />
         <ArtefactLink v-for="artefact in draft.artefacts" :key="artefact.id" :artefact="artefact">
-            <IconButton icon="close" :title="`Remove ${artefact.label}`" @click="removeArtefact(artefact.id)" />
+            <IconButton
+                icon="close"
+                :title="`Remove ${artefact.label}`"
+                :disabled="running"
+                @click="removeArtefact(artefact.id)"
+            />
         </ArtefactLink>
         <ErrorMessage :message="error" />
         <div class="buttons">
             <button type="submit" :disabled="running" title="Ctrl+Enter">{{ submitText }}</button>
             <button type="button" class="secondary" :disabled="running" @click="emit('cancel')">Cancel</button>
-            <AddArtefactButton v-if="withArtefacts" :existing="draft.artefacts" @add="draft.artefacts.push($event)" />
+            <AddArtefactButton
+                v-if="withArtefacts"
+                :existing="draft.artefacts"
+                :disabled="running"
+                @add="draft.artefacts.push($event)"
+            />
         </div>
     </form>
 </template>

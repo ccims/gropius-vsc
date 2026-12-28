@@ -10,6 +10,7 @@
         "src/webview/**/*.vue",
         "src/shared/**/*.ts",
         "src/gql/**/*.ts",
+        "test/**/*.dom.ts",
         "test/**/*.dom.test.ts"
     ],
     "exclude": []

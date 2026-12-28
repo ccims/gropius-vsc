@@ -53,6 +53,9 @@ const users = computed(() => [...new Map(props.issue.assignments.nodes.map(({ us
 .issue-row[aria-selected="true"] {
     background: var(--vscode-list-inactiveSelectionBackground);
     color: var(--vscode-list-inactiveSelectionForeground);
+    /* themes with high contrast have no background for it */
+    outline: 1px dotted var(--vscode-contrastActiveBorder, transparent);
+    outline-offset: -1px;
 }
 
 .icon {

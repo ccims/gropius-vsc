@@ -50,7 +50,7 @@
 <script setup lang="ts" generic="T extends { id: string; name?: string }">
 import { nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from "vue";
 import ErrorMessage from "./ErrorMessage.vue";
-import { useAction } from "./useAction";
+import { useLoading } from "./useAction";
 
 const props = defineProps<{
     /** Called with an empty query when the popover is opened, then whenever the text changes */
@@ -59,7 +59,11 @@ const props = defineProps<{
     /** To pick several items after each other: selecting does not close it, but searches again */
     keepOpen?: boolean;
 }>();
-const emit = defineEmits<{ select: [item: T] }>();
+const emit = defineEmits<{
+    select: [item: T];
+    /** Before the first search */
+    open: [];
+}>();
 defineSlots<{
     trigger?(props: { open: () => void; isOpen: boolean }): unknown;
     item?(props: { item: T; active: boolean }): unknown;
@@ -81,14 +85,17 @@ const items = shallowRef<T[]>([]);
 const loaded = ref(false);
 const active = ref(0);
 const position = ref<Record<string, string>>({});
-const { run, running, error } = useAction();
+const { run, running, error } = useLoading();
 let focusedBefore: Element | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
-let lastSearch = 0;
+/** The text of the last search */
+let searched = "";
 
 watch(query, () => {
     clearTimeout(timer);
-    timer = setTimeout(() => void load(), SEARCH_DELAY);
+    if (isOpen.value) {
+        timer = setTimeout(() => void load(), SEARCH_DELAY);
+    }
 });
 watch(active, async () => {
     await nextTick();
@@ -108,16 +115,17 @@ function open(): void {
     }
     focusedBefore = document.activeElement;
     position.value = place();
-    query.value = "";
     items.value = [];
     loaded.value = false;
     isOpen.value = true;
+    emit("open");
     void load();
     void nextTick(() => input.value?.focus());
 }
 
 function close(): void {
     isOpen.value = false;
+    query.value = "";
 }
 
 /** Below the trigger, or above it if there is more space */
@@ -135,9 +143,9 @@ function place(): Record<string, string> {
 }
 
 async function load(keepActive = false): Promise<void> {
-    const search = ++lastSearch;
-    const result = await run(() => props.search(query.value.trim()));
-    if (search === lastSearch) {
+    searched = query.value;
+    const result = await run(() => props.search(searched.trim()));
+    if (result || error.value) {
         items.value = result ?? [];
         loaded.value = true;
         active.value = keepActive ? Math.max(0, Math.min(active.value, items.value.length - 1)) : 0;
@@ -186,7 +194,8 @@ function onKeydown(event: KeyboardEvent): void {
             break;
         case "Enter": {
             const item = items.value[active.value];
-            if (item) {
+            // until the search is done, the items still belong to the text before
+            if (item && searched === query.value && !running.value) {
                 select(item);
             }
             break;
@@ -242,6 +251,9 @@ li {
 li.active {
     background: var(--vscode-menu-selectionBackground);
     color: var(--vscode-menu-selectionForeground);
+    /* themes with high contrast have no background for it */
+    outline: 1px solid var(--vscode-menu-selectionBorder, transparent);
+    outline-offset: -1px;
 }
 
 .hint {

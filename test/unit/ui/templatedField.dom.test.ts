@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { describe, expect, test } from "vitest";
+import { h, nextTick, ref } from "vue";
 import TemplatedFieldInput from "../../../src/webview/ui/TemplatedFieldInput.vue";
 import { fieldInput, initialValue } from "../../../src/webview/ui/templatedField";
 
@@ -61,6 +62,28 @@ describe("TemplatedFieldInput", () => {
         await input.setValue("");
         await input.trigger("change");
         expect(lastValue(wrapper)).toBeNull();
+    });
+
+    test("JSON stays as it is typed", async () => {
+        const value = ref<unknown>(["a"]);
+        const parent = () =>
+            h(TemplatedFieldInput, {
+                schema: { elements: { type: "string" } },
+                modelValue: value.value,
+                "onUpdate:modelValue": (entered: unknown) => (value.value = entered)
+            });
+        const { element } = mount(parent).find("textarea");
+        const texts = ["", "[", '["b', '["b"]', '["b" ]'];
+        for (const text of texts) {
+            element.value = text;
+            element.dispatchEvent(new Event("input"));
+            await nextTick();
+            expect(element.value).toBe(text);
+        }
+        expect(value.value).toEqual(["b"]);
+        value.value = [];
+        await nextTick();
+        expect(element.value).toBe("[]");
     });
 
     test("invalid JSON has no value", async () => {

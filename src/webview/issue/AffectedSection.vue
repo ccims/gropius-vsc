@@ -18,7 +18,7 @@
                 :key="entity.id"
                 :remove-title="issue.canManage ? `Remove ${entity.name}` : undefined"
                 :disabled="running"
-                @remove="run(() => change((issueId) => api.removeAffectedEntity(issueId, entity.id)))"
+                @remove="keepFocus(() => run(() => change((issueId) => api.removeAffectedEntity(issueId, entity.id))))"
             >
                 <AffectedEntityName :entity="entity" />
             </ItemRow>
@@ -33,6 +33,7 @@ import AffectedEntityName from "./AffectedEntityName.vue";
 import DetailsSection from "./DetailsSection.vue";
 import ItemRow from "./ItemRow.vue";
 import { useIssue } from "./issueContext";
+import { keepFocus } from "./keepFocus";
 
 const { issue, api, change } = useIssue();
 const { run, running, error } = useAction();
