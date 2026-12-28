@@ -13,7 +13,7 @@
             </option>
             <option v-for="option in options" :key="option.id" :value="option.id">{{ option.name }}</option>
         </select>
-        <span v-else-if="current" :title="title">{{ current.name }}</span>
+        <span v-else-if="current" class="value" :title="title">{{ current.name }}</span>
         <ErrorMessage :message="error" />
     </span>
 </template>
@@ -57,5 +57,11 @@ async function select(element: HTMLSelectElement): Promise<void> {
     padding-block: 1px;
     /* only as wide as the chosen option */
     field-sizing: content;
+}
+
+.value {
+    padding: 0 6px;
+    border: 1px solid var(--vscode-widget-border, var(--vscode-textSeparator-foreground));
+    border-radius: 3px;
 }
 </style>

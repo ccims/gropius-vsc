@@ -106,5 +106,6 @@ function queryFor(text: string): string {
 }
 
 function unique<T extends { id: string }>(items: T[]): T[] {
-    return [...new Map(items.toReversed().map((item) => [item.id, item])).values()].toReversed();
+    const ids = new Set<string>();
+    return items.filter(({ id }) => !ids.has(id) && ids.add(id));
 }
