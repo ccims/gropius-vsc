@@ -3,6 +3,8 @@ import type { ArtefactStore } from "./artefactStore";
 import { storeLinesCommand } from "./hover";
 import { linesLabel, plural } from "./model";
 
+const contextDelay = 50;
+
 /** What depends on the active editor: the context key for menus and shortcuts, and the offer to store moved lines */
 export class ArtefactCursor implements vscode.Disposable {
     private readonly movedItem = vscode.window.createStatusBarItem(
@@ -11,6 +13,7 @@ export class ArtefactCursor implements vscode.Disposable {
     );
     private readonly disposables: vscode.Disposable[];
     private atCursor = false;
+    private contextTimer: NodeJS.Timeout | undefined;
 
     constructor(private readonly store: ArtefactStore) {
         this.movedItem.name = "Gropius: Moved Artefacts";
@@ -19,18 +22,25 @@ export class ArtefactCursor implements vscode.Disposable {
             this.movedItem,
             store.onDidChange(() => this.update()),
             vscode.window.onDidChangeActiveTextEditor(() => this.update()),
-            vscode.window.onDidChangeTextEditorSelection(() => this.updateContext())
+            vscode.window.onDidChangeTextEditorSelection(() => this.scheduleContext())
         ];
         this.update();
     }
 
     dispose(): void {
+        clearTimeout(this.contextTimer);
         vscode.Disposable.from(...this.disposables).dispose();
     }
 
     private update(): void {
-        this.updateContext();
+        this.scheduleContext();
         this.updateMovedItem();
+    }
+
+    /** If an artefact is moved together with the cursor, the key must not change in between: shortcuts depend on it */
+    private scheduleContext(): void {
+        clearTimeout(this.contextTimer);
+        this.contextTimer = setTimeout(() => this.updateContext(), contextDelay);
     }
 
     private updateContext(): void {

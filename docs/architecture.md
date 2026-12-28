@@ -42,3 +42,5 @@ The extension runs in the extension host of VS Code (`src/extension`, Node) and 
 ## Artefact addresses
 
 An artefact stores a URL and optionally a range of lines. The extension writes `gropius-file://<component id>/<path>`, where the path is relative to the folder the component is mapped to. So it is found on every machine that maps the component, wherever the folder is. Artefacts of older versions have an absolute `file://` address: if that file does not exist, the longest end of the path that exists below a mapped folder of the component is used. Other addresses (`https://…`) are opened in the browser.
+
+Lines start at 1 and both ends belong to the range. While a file is edited, the ranges move along with the text, but only in the editor: the stored lines are the same for everybody, while the open file can be another branch or never be pushed. So nothing is written when the file is saved; an item in the status bar offers to store the new lines. Only _Move Artefact Up/Down_ stores them on its own.
