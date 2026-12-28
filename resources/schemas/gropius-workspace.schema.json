@@ -1,0 +1,24 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Gropius mappings of a workspace",
+    "description": "Where the .gropius.yaml files are if they are not directly in a folder of the workspace",
+    "type": "object",
+    "required": ["rootFolders"],
+    "properties": {
+        "rootFolders": {
+            "type": ["array", "null"],
+            "items": {
+                "type": "object",
+                "required": ["configPath"],
+                "properties": {
+                    "name": { "description": "Only for the reader", "type": "string" },
+                    "configPath": {
+                        "description": "Path of a .gropius.yaml relative to this file",
+                        "type": "string",
+                        "examples": ["./frontend/.gropius.yaml"]
+                    }
+                }
+            }
+        }
+    }
+}
