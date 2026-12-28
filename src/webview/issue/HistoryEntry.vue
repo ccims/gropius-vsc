@@ -1,0 +1,26 @@
+<template>
+    <div class="entry muted">
+        <UserChip :user="item.createdBy" />
+        {{ item.text }}
+        <TimeText :date="item.createdAt" />
+        <SyncMark :source="item.importedFrom" />
+    </div>
+</template>
+<script setup lang="ts">
+import type { HistoryItem } from "../../shared/issueApi";
+import UserChip from "../ui/UserChip.vue";
+import SyncMark from "./SyncMark.vue";
+import TimeText from "./TimeText.vue";
+
+defineProps<{ item: HistoryItem }>();
+</script>
+<style scoped>
+.entry {
+    padding-inline: 9px;
+    font-size: 0.92em;
+}
+
+.entry :deep(.user-chip) {
+    vertical-align: bottom;
+}
+</style>
