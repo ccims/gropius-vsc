@@ -41,8 +41,7 @@ const title = computed(() =>
 }
 
 .initial {
-    background: var(--vscode-badge-background);
-    color: var(--vscode-badge-foreground);
+    background: color-mix(in srgb, currentcolor 18%, transparent);
     font-size: 10px;
     line-height: 16px;
     text-align: center;

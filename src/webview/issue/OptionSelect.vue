@@ -54,7 +54,7 @@ const title = computed(() => [props.label, current.value?.description].filter(Bo
 
 .value {
     padding: 0 6px;
-    border: 1px solid var(--vscode-widget-border, var(--vscode-textSeparator-foreground));
-    border-radius: 3px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-small);
 }
 </style>

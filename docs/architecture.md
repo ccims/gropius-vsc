@@ -27,7 +27,7 @@ The extension runs in the extension host of VS Code (`src/extension`, Node) and 
 - **Templates decide**: types, states, priorities, relation types, assignment types and templated fields come from the template of the issue. No name of them is known to the code.
 - **Permissions**: actions the user may not do are not offered (`hasPermission` of the schema).
 - **Markdown** is only rendered by the `Markdown` component, which sanitises it. `v-html` is forbidden everywhere else.
-- **Look**: only the colours, fonts and sizes of the VS Code theme (`--vscode-*`). Little permanent text, explanations are tooltips. Everything works with the keyboard and at a width of 250 px.
+- **Look**: the modern design of VS Code, there is no variant for the old one. Only the colours, fonts and sizes of the theme (`--vscode-*`); radii and font sizes come from the variables at the top of `theme.css`. Little permanent text, explanations are tooltips. Everything works with the keyboard and at a width of 250 px.
 - `any` is forbidden, dates are ISO strings, ids are strings.
 
 ## Components of `src/webview/ui`

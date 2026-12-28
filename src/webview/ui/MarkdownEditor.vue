@@ -78,8 +78,8 @@ function apply(formatting: Formatting): void {
 </script>
 <style scoped>
 .markdown-editor {
-    border: 1px solid var(--vscode-input-border, var(--vscode-widget-border, transparent));
-    border-radius: 2px;
+    border: 1px solid var(--vscode-input-border, var(--surface-border));
+    border-radius: var(--radius-small);
     background: var(--vscode-input-background);
 }
 

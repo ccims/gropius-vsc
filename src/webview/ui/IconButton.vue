@@ -19,7 +19,7 @@ defineProps<{
     min-height: 0;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--radius-medium);
     background: none;
     color: var(--vscode-icon-foreground);
 }

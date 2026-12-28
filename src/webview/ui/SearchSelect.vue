@@ -222,10 +222,10 @@ function onKeydown(event: KeyboardEvent): void {
     flex-direction: column;
     gap: 4px;
     padding: 4px;
-    border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, transparent));
-    border-radius: 5px;
+    border: 1px solid var(--vscode-menu-border, var(--surface-border));
+    border-radius: var(--radius-large);
     background: var(--vscode-menu-background);
-    box-shadow: 0 2px 8px var(--vscode-widget-shadow);
+    box-shadow: var(--shadow);
     color: var(--vscode-menu-foreground);
 }
 
@@ -242,15 +242,15 @@ li {
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 22px;
+    min-height: 24px;
     padding: 2px 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-medium);
     cursor: pointer;
 }
 
 li.active {
-    background: var(--vscode-menu-selectionBackground);
-    color: var(--vscode-menu-selectionForeground);
+    background: var(--vscode-list-hoverBackground);
+    color: var(--vscode-list-hoverForeground);
     /* themes with high contrast have no background for it */
     outline: 1px solid var(--vscode-menu-selectionBorder, transparent);
     outline-offset: -1px;

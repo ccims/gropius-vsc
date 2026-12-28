@@ -17,7 +17,7 @@ defineProps<{ message: string | undefined }>();
     gap: 4px 6px;
     padding: 4px 8px;
     border: 1px solid var(--vscode-inputValidation-errorBorder);
-    border-radius: 2px;
+    border-radius: var(--radius-small);
     background: var(--vscode-inputValidation-errorBackground);
     color: var(--vscode-inputValidation-errorForeground, var(--vscode-foreground));
 }

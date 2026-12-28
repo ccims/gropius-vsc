@@ -17,7 +17,7 @@ defineProps<{ item: HistoryItem }>();
 <style scoped>
 .entry {
     padding-inline: 9px;
-    font-size: 0.92em;
+    font-size: var(--font-size-label);
 }
 
 .entry :deep(.sync-mark) {

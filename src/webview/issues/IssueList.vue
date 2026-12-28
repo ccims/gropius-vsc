@@ -104,6 +104,7 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
 .issue-list {
     flex: 1;
     min-height: 0;
+    padding-inline: 4px;
     overflow-y: auto;
     outline: none;
 }
