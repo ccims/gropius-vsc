@@ -85,7 +85,7 @@ it("does not open the browser for a client the server does not know", async () =
     const showError = vi.spyOn(window, "showErrorMessage");
     await workspace.getConfiguration("gropius").update("clientId", "wrong");
     await commands.executeCommand("gropius.signIn");
-    expect(showError).toHaveBeenCalledWith("Gropius: Client unknown or unauthorized");
+    expect(showError).toHaveBeenCalledWith("Client unknown or unauthorized");
     expect(open).not.toHaveBeenCalled();
 });
 

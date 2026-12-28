@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import { accountOf } from "../account";
+import { Coalesced } from "../coalesce";
 import { NotSignedInError } from "../services";
 import type { ComponentMapping, Services } from "../services";
 import { readConfigs } from "./configFiles";
@@ -9,8 +11,9 @@ import type { LoadedComponent } from "./resolve";
 import { mostSpecific } from "./uris";
 
 interface State {
-    configs: Configs;
     components: LoadedComponent[];
+    /** Whose components these are */
+    account?: string;
     problems: FileProblem[];
     error?: string;
 }
@@ -18,10 +21,10 @@ interface State {
 /** Keeps the mapped components up to date with the files, the workspace and the session */
 export class MappingService implements ComponentMapping, vscode.Disposable {
     private state: State = {
-        configs: { entries: [], problems: [], files: [], folderFiles: [] },
         components: [],
         problems: []
     };
+    configs: Configs = { entries: [], problems: [], files: [], folderFiles: [] };
     private readonly changed = new vscode.EventEmitter<void>();
     /** Other components, or other versions of them */
     readonly onDidChange = this.changed.event;
@@ -34,13 +37,18 @@ export class MappingService implements ComponentMapping, vscode.Disposable {
     private readonly subscriptions: vscode.Disposable[];
     private running: Promise<void> | undefined;
     private outdated = false;
+    private filesOutdated = false;
+    /** The components show how many issues are open */
+    private readonly issuesChanged = new Coalesced(() => void this.request());
 
-    constructor(private readonly services: Pick<Services, "log" | "session" | "api">) {
+    constructor(private readonly services: Pick<Services, "log" | "session" | "api" | "issues">) {
         this.subscriptions = [
             this.changed,
             this.loaded,
             this.diagnostics,
             this.watcher,
+            this.issuesChanged,
+            services.issues.onDidChangeIssue(({ part }) => part !== "comments" && this.issuesChanged.request()),
             services.session.onDidChange(() => void this.refresh()),
             vscode.workspace.onDidChangeWorkspaceFolders(() => void this.refresh())
         ];
@@ -48,10 +56,6 @@ export class MappingService implements ComponentMapping, vscode.Disposable {
 
     get components(): readonly LoadedComponent[] {
         return this.state.components;
-    }
-
-    get configs(): Configs {
-        return this.state.configs;
     }
 
     /** What the user has to know about the last loading */
@@ -70,6 +74,12 @@ export class MappingService implements ComponentMapping, vscode.Disposable {
 
     /** Several calls at the same time share the requests, but every caller gets a state that is not older than its call */
     refresh(): Promise<void> {
+        this.filesOutdated = true;
+        return this.request();
+    }
+
+    /** Asks the server again, without reading files that did not change */
+    private request(): Promise<void> {
         this.outdated = true;
         this.running ??= this.load().finally(() => (this.running = undefined));
         return this.running;
@@ -97,26 +107,33 @@ export class MappingService implements ComponentMapping, vscode.Disposable {
 
     private async read(): Promise<State> {
         const { session, api, log } = this.services;
-        const configs = await readConfigs(vscode.workspace.workspaceFolders ?? []);
-        const nothing: State = { configs, components: [], problems: configs.problems };
+        const account = accountOf(session);
+        if (this.filesOutdated) {
+            this.filesOutdated = false;
+            this.configs = await readConfigs(vscode.workspace.workspaceFolders ?? []);
+        }
+        const { configs } = this;
+        const nothing: State = { components: [], problems: configs.problems };
         if (!session.user) return nothing;
         // the view must not say that nothing is mapped while the components are loaded
         if (configs.entries.length) setMapped(true);
         try {
             const { components, problems } = await resolveEntries(api, configs.entries);
-            return { configs, components, problems: [...configs.problems, ...problems] };
+            return { components, account, problems: [...configs.problems, ...problems] };
         } catch (error) {
             if (error instanceof NotSignedInError) return nothing;
             log.error("Loading the mapped components failed", error);
             const message = error instanceof Error ? error.message : String(error);
-            return { ...nothing, components: this.state.components, error: message };
+            // those of another account would not work, and the user may not be allowed to see them
+            const known = this.state.account === account ? this.state.components : [];
+            return { ...nothing, components: known, account, error: message };
         }
     }
 
     private publish(state: State): void {
         const before = identity(this.state.components);
         this.state = state;
-        this.watcher.watch(state.configs.files);
+        this.watcher.watch(this.configs.files);
         this.showProblems(state.problems);
         setMapped(state.components.length > 0);
         this.loaded.fire();
@@ -136,13 +153,14 @@ function setMapped(mapped: boolean): void {
 /** Differs if something changed that the other parts of the extension can see */
 function identity(components: readonly LoadedComponent[]): string {
     return JSON.stringify(
-        components.map(({ uri, workspaceFolder, componentId, name, description, projectId, versions }) => [
+        components.map(({ uri, workspaceFolder, componentId, name, description, projectId, versions, canAffect }) => [
             uri.toString(),
             workspaceFolder?.uri.toString(),
             componentId,
             name,
             description,
             projectId,
+            canAffect,
             versions.map(({ id, version }) => [id, version])
         ])
     );

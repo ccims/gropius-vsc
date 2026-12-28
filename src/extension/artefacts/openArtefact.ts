@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { Services } from "../services";
+import { openUrl } from "../webAddresses";
 import { parseArtefactUrl, resolveArtefact } from "./addresses";
 import { fileExists } from "./files";
 import { toLineRange } from "./model";
@@ -17,7 +18,7 @@ export async function openArtefact(
 ): Promise<void> {
     const address = parseArtefactUrl(artefact.file, artefact.trackableId, services.mapping.components);
     if (address.kind === "web") {
-        await vscode.env.openExternal(vscode.Uri.parse(address.url));
+        await openUrl(address.url);
         return;
     }
     if (address.kind === "unknown") {

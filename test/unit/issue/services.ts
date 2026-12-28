@@ -33,5 +33,6 @@ export const component = (id: string, name: string, versions: string[] = []) =>
         componentId: id,
         name,
         description: "",
-        versions: versions.map((version) => ({ id: `${id}-${version}`, version }))
+        versions: versions.map((version) => ({ id: `${id}-${version}`, version })),
+        canAffect: true
     }) as MappedComponent;

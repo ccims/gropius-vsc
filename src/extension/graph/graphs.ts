@@ -42,7 +42,7 @@ function registerPanel(
 ): (key: string) => void {
     let current: GraphPanel | undefined;
     const open = (panel: vscode.WebviewPanel, key: string) => {
-        const opened = new GraphPanel(services, panel, createSource(key));
+        const opened = new GraphPanel(services, panel, title, { key, source: createSource(key) });
         current = opened;
         panel.onDidDispose(() => {
             if (current === opened) {
@@ -65,7 +65,7 @@ function registerPanel(
         if (current === undefined) {
             open(vscode.window.createWebviewPanel(viewType, title, vscode.ViewColumn.Active), key);
         } else {
-            current.show(createSource(key));
+            current.show({ key, source: createSource(key) });
         }
     };
 }

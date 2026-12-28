@@ -2,7 +2,9 @@ import * as vscode from "vscode";
 import { ComponentVersionsForScopeDocument, IssueListFilterOptionsDocument } from "../../../gql/graphql";
 import type { FilterOption, IssueListApi, IssueListEvents, Shown } from "../../../shared/issueListApi";
 import type { CommonEvents } from "../../../shared/rpc";
+import { Coalesced } from "../../coalesce";
 import type { IssueScope, Services } from "../../services";
+import { openLink } from "../../webAddresses";
 import { WebviewConnection } from "../../webview";
 import { mappedComponents } from "./listedScope";
 import type { ListedScope } from "./listedScope";
@@ -21,13 +23,14 @@ export class IssueListView implements vscode.WebviewViewProvider, vscode.Disposa
     ) {
         const { issues, mapping } = services;
         const sendShown = () => this.connection?.send("shown", this.shown());
-        const sendChanged = (issueId?: string) => this.connection?.send("issueChanged", { issueId });
+        const changed = new Coalesced(() => this.connection?.send("issueChanged", { issueId: undefined }));
         this.subscriptions = [
             scope.onDidChange(sendShown),
             issues.onDidChangeCurrentIssue(sendShown),
-            issues.onDidChangeIssue(sendChanged),
+            changed,
+            issues.onDidChangeIssue(() => changed.request()),
             // also fired by the command that refreshes everything
-            mapping.onDidChange(() => sendChanged())
+            mapping.onDidChange(() => changed.request())
         ];
     }
 
@@ -102,10 +105,10 @@ export class IssueListView implements vscode.WebviewViewProvider, vscode.Disposa
                         `The issue was created, but without some of its labels or the affected version. ${problem}`
                     );
                 }
-                issues.issueChanged(id);
+                issues.issueChanged({ issueId: id });
                 await issues.showIssue(id);
             },
-            openUrl: async (url) => void (await vscode.env.openExternal(vscode.Uri.parse(url)))
+            openUrl: (url) => openLink(session, url)
         };
     }
 

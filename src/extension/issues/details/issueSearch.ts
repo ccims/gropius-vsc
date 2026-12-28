@@ -9,19 +9,31 @@ import {
 import type { DetailsArtefactFragment, DetailsRelatedIssueFragment } from "../../../gql/graphql";
 import type { AffectedEntity, Artefact, Label, RelatedIssue, User } from "../../../shared/issueApi";
 import { searchQuery } from "../../searchQuery";
-import type { Services } from "../../services";
+import type { IssueChange, Services } from "../../services";
 import { mappedEntities, withVersions } from "./affectedEntity";
-import { issueTrackables } from "./issueTrackables";
+import { byRelevance, loadTrackables } from "./issueTrackables";
+import type { IssueTrackable } from "./issueTrackables";
 import { artefactDetails } from "./loadedIssue";
 
 const COUNT = 30;
+/** The number of a version, without the "v" some write before it */
+const VERSION = /(?:^|\s)v?(\d\S*)/g;
 
 /** Finds what can be added to an issue. An empty text finds what is most likely wanted. */
 export class IssueSearch {
+    /** Every typed text needs them, but they seldom change */
+    private known: { issueId: string; trackables: Promise<IssueTrackable[]> } | undefined;
+
     constructor(private readonly services: Services) {}
 
+    issueChanged({ issueId }: IssueChange): void {
+        if (issueId === undefined || issueId === this.known?.issueId) {
+            this.known = undefined;
+        }
+    }
+
     async labels(issueId: string, text: string): Promise<Label[]> {
-        const trackables = (await issueTrackables(this.services, issueId)).map(({ id }) => id);
+        const trackables = (await this.trackables(issueId)).map(({ id }) => id);
         const { searchLabels } = await this.services.api.query(SearchIssueLabelsDocument, {
             query: queryFor(text),
             count: COUNT,
@@ -52,10 +64,11 @@ export class IssueSearch {
         if (text.trim() === "" && mapped.length > 0) {
             return unique(mapped);
         }
-        const trackables = (await issueTrackables(this.services, issueId)).map(({ id }) => id);
+        const trackables = (await this.trackables(issueId)).map(({ id }) => id);
         const { searchAffectedByIssues } = await api.query(SearchAffectedEntitiesDocument, {
             // versions are not part of the index, they are found with their component
-            query: queryFor(text.replace(/(^|\s)v?\d\S*/g, "")),
+            query: queryFor(text.replace(VERSION, "")),
+            version: [...text.matchAll(VERSION)].at(-1)?.[1] ?? "",
             count: COUNT,
             components: [...trackables, ...mapping.components.map(({ componentId }) => componentId)]
         });
@@ -67,9 +80,25 @@ export class IssueSearch {
     }
 
     async artefacts(issueId: string, text: string): Promise<Artefact[]> {
-        const trackables = await issueTrackables(this.services, issueId);
+        const trackables = await this.trackables(issueId);
         const found = await Promise.all(trackables.map(({ id }) => this.artefactsOf(id, text.trim())));
         return found.flat().map(artefactDetails);
+    }
+
+    private async trackables(issueId: string): Promise<IssueTrackable[]> {
+        if (this.known?.issueId !== issueId) {
+            this.known = { issueId, trackables: loadTrackables(this.services.api, issueId) };
+        }
+        const { known } = this;
+        try {
+            return byRelevance(this.services, await known.trackables);
+        } catch (error) {
+            // the next search tries it again
+            if (this.known === known) {
+                this.known = undefined;
+            }
+            throw error;
+        }
     }
 
     private async issuesByText(text: string): Promise<DetailsRelatedIssueFragment[]> {
@@ -79,7 +108,7 @@ export class IssueSearch {
 
     /** Those of the component the user is working with */
     private async recentIssues(issueId: string): Promise<DetailsRelatedIssueFragment[]> {
-        const [trackable] = await issueTrackables(this.services, issueId);
+        const [trackable] = await this.trackables(issueId);
         if (!trackable) {
             return [];
         }

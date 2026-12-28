@@ -1,5 +1,6 @@
 import path from "node:path";
 import * as vscode from "vscode";
+import { registerCommand } from "../command";
 import type { GropiusUserInfo, Session } from "../services";
 import { normalizeUrl } from "./server";
 import type { Server } from "./server";
@@ -10,20 +11,11 @@ import { signInWithBrowser } from "./signIn";
 
 export function registerSession(context: vscode.ExtensionContext, log: vscode.LogOutputChannel): Session {
     const session = new ConfiguredSession(context, log);
-    const command = (name: string, action: () => Promise<void>) =>
-        vscode.commands.registerCommand(name, async () => {
-            try {
-                await action();
-            } catch (error) {
-                log.error(`${name}: ${error}`);
-                void vscode.window.showErrorMessage(`Gropius: ${error instanceof Error ? error.message : error}`);
-            }
-        });
     context.subscriptions.push(
         session,
-        command("gropius.setUp", () => session.setUp()),
-        command("gropius.signIn", () => session.signIn()),
-        command("gropius.signOut", () => session.signOut())
+        registerCommand(log, "gropius.setUp", () => session.setUp()),
+        registerCommand(log, "gropius.signIn", () => session.signIn()),
+        registerCommand(log, "gropius.signOut", () => session.signOut())
     );
     return session;
 }

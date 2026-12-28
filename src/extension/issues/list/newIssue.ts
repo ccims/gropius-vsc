@@ -1,8 +1,8 @@
 import {
-    AddLabelToNewIssueDocument,
+    AddAffectedEntityDocument,
+    AttachLabelToIssueDocument,
     CreateIssueDocument,
-    NewIssueOptionsDocument,
-    SetVersionAffectedByNewIssueDocument
+    NewIssueOptionsDocument
 } from "../../../gql/graphql";
 import type { NewIssue, NewIssueOptions } from "../../../shared/issueListApi";
 import { errorMessage } from "../../../shared/rpc";
@@ -45,10 +45,10 @@ export async function createIssue(api: GropiusApi, issue: NewIssue): Promise<Cre
     const { id } = createIssue.issue;
     try {
         for (const label of issue.labelIds) {
-            await api.query(AddLabelToNewIssueDocument, { issue: id, label });
+            await api.query(AttachLabelToIssueDocument, { issue: id, label });
         }
         if (issue.affectedVersionId !== undefined) {
-            await api.query(SetVersionAffectedByNewIssueDocument, { issue: id, version: issue.affectedVersionId });
+            await api.query(AddAffectedEntityDocument, { issue: id, entity: issue.affectedVersionId });
         }
         return { id, problem: undefined };
     } catch (error) {

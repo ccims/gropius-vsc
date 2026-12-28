@@ -23,7 +23,12 @@ export class ArtefactMover implements vscode.Disposable {
             // before the file can be closed
             vscode.window.onDidChangeActiveTextEditor(() => this.storePending()),
             vscode.workspace.onDidSaveTextDocument(() => this.storePending()),
-            vscode.workspace.onDidCloseTextDocument(({ uri }) => this.pending.delete(uriKey(uri)))
+            vscode.workspace.onDidCloseTextDocument(({ uri, isClosed }) => {
+                // a file with another language is "closed" and opened again
+                if (isClosed) {
+                    this.pending.delete(uriKey(uri));
+                }
+            })
         ];
     }
 

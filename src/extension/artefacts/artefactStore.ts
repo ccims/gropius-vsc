@@ -1,6 +1,8 @@
 import * as vscode from "vscode";
 import { DeleteArtefactDocument, UpdateArtefactLinesDocument } from "../../gql/graphql";
 import { errorMessage } from "../../shared/rpc";
+import { accountOf } from "../account";
+import { Coalesced } from "../coalesce";
 import { uriKey } from "../mapping/uris";
 import { NotSignedInError } from "../services";
 import type { Services } from "../services";
@@ -13,8 +15,6 @@ import { LineTracker } from "./lineTracker";
 import { sameLines } from "./model";
 import type { Artefact, LineRange, PlacedArtefact } from "./model";
 
-const refreshDelay = 300;
-
 /** The artefacts of all mapped components by file, and where their lines are while the files are edited */
 export class ArtefactStore implements vscode.Disposable {
     private readonly changeEmitter = new vscode.EventEmitter<void>();
@@ -23,20 +23,24 @@ export class ArtefactStore implements vscode.Disposable {
     private readonly tracker = new LineTracker();
     private readonly disposables: vscode.Disposable[];
     private files = new Map<string, Artefact[]>();
+    /** Whose artefacts these are */
+    private account: string | undefined;
     private lastRefresh = 0;
-    private refreshTimer: NodeJS.Timeout | undefined;
+    private readonly refreshSoon = new Coalesced(() => void this.refresh());
     private failed = false;
 
     constructor(private readonly services: Pick<Services, "api" | "log" | "mapping" | "session" | "issues">) {
         const scheduleRefresh = () => this.scheduleRefresh();
         this.disposables = [
             this.changeEmitter,
+            this.refreshSoon,
             services.mapping.onDidChange(scheduleRefresh),
             services.session.onDidChange(scheduleRefresh),
-            services.issues.onDidChangeIssue(scheduleRefresh),
+            services.issues.onDidChangeIssue(({ part }) => part !== "comments" && this.scheduleRefresh()),
             vscode.workspace.onDidChangeTextDocument((event) => this.textChanged(event)),
-            vscode.workspace.onDidCloseTextDocument(({ uri }) => {
-                if (this.tracker.forget(uriKey(uri))) {
+            vscode.workspace.onDidCloseTextDocument(({ uri, isClosed }) => {
+                // a file with another language is "closed" and opened again
+                if (isClosed && this.tracker.forget(uriKey(uri))) {
                     this.changeEmitter.fire();
                 }
             })
@@ -100,12 +104,10 @@ export class ArtefactStore implements vscode.Disposable {
     scheduleRefresh(): void {
         // what is being loaded now may already be outdated
         this.lastRefresh++;
-        clearTimeout(this.refreshTimer);
-        this.refreshTimer = setTimeout(() => void this.refresh(), refreshDelay);
+        this.refreshSoon.request();
     }
 
     dispose(): void {
-        clearTimeout(this.refreshTimer);
         this.lastRefresh++;
         vscode.Disposable.from(...this.disposables).dispose();
     }
@@ -114,26 +116,27 @@ export class ArtefactStore implements vscode.Disposable {
         this.changeEmitter.fire();
         this.scheduleRefresh();
         for (const issueId of new Set(artefacts.flatMap(({ issues }) => issues.map(({ id }) => id)))) {
-            this.services.issues.issueChanged(issueId);
+            this.services.issues.issueChanged({ issueId });
         }
     }
 
     private async refresh(): Promise<void> {
         const refresh = ++this.lastRefresh;
+        const account = accountOf(this.services.session);
         try {
             const files = await this.load();
             if (refresh === this.lastRefresh) {
-                this.files = files;
                 this.failed = false;
-                this.changeEmitter.fire();
+                this.show(files, account);
             }
         } catch (error) {
             if (refresh !== this.lastRefresh) {
                 return;
             }
+            if (error instanceof NotSignedInError || account !== this.account) {
+                this.show(new Map(), account);
+            }
             if (error instanceof NotSignedInError) {
-                this.files = new Map();
-                this.changeEmitter.fire();
                 return;
             }
             this.services.log.error("Artefacts could not be loaded", errorMessage(error));
@@ -143,6 +146,12 @@ export class ArtefactStore implements vscode.Disposable {
                 void vscode.window.showErrorMessage(`The artefacts could not be loaded: ${errorMessage(error)}`);
             }
         }
+    }
+
+    private show(files: Map<string, Artefact[]>, account: string | undefined): void {
+        this.files = files;
+        this.account = account;
+        this.changeEmitter.fire();
     }
 
     private async load(): Promise<Map<string, Artefact[]>> {

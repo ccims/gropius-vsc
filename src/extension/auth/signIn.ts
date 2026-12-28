@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { openUrl } from "../webAddresses";
 import { CallbackServer, readCallback } from "./callback";
 import { CALLBACK_PORT, checkClient, createAuthorizationRequest, OAuthError, REDIRECT_URI } from "./oauth";
 import { isInsecure } from "./server";
@@ -129,7 +130,7 @@ async function openBrowser(url: string, log: vscode.LogOutputChannel): Promise<v
         const callback = vscode.Uri.parse(new URL(REDIRECT_URI).origin);
         await vscode.env.asExternalUri(callback).then(undefined, (error) => log.warn(`No port forwarding: ${error}`));
     }
-    await vscode.env.openExternal(vscode.Uri.parse(url));
+    await openUrl(url);
 }
 
 async function confirmInsecure(url: string): Promise<boolean> {

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { workspace } from "vscode";
 import type * as vscode from "vscode";
 import { MappingService } from "../../../src/extension/mapping/mappingService";
 import { NotSignedInError } from "../../../src/extension/services";
@@ -8,7 +9,10 @@ import { answer, createServices } from "./server";
 import { createFolder, openWorkspace } from "./workspace";
 
 let folder: ReturnType<typeof createFolder>;
-afterEach(() => folder.remove());
+afterEach(() => {
+    vi.useRealTimers();
+    folder.remove();
+});
 
 const file = (name: string) => Uri.file(path.join(folder.root, name)) as unknown as vscode.Uri;
 
@@ -130,6 +134,44 @@ describe("MappingService", () => {
         error = new NotSignedInError();
         await mapping.refresh();
         expect(mapping.components).toEqual([]);
+    });
+
+    it("does not keep the components of another account if the server cannot be reached", async () => {
+        open(FILES, "a");
+        let offline = false;
+        const { services, session, sessionChanged } = createServices((variables) => {
+            if (offline) throw new Error("offline");
+            return answer(variables);
+        });
+        const mapping = new MappingService(services);
+        await mapping.refresh();
+        offline = true;
+        session.url = "https://other.example";
+        sessionChanged.fire();
+        await vi.waitFor(() => expect(mapping.message).toMatch("offline"));
+        expect(mapping.components).toEqual([]);
+    });
+
+    it("asks once for several changed issues, without reading the files again", async () => {
+        open(FILES, "a");
+        const { services, query, issueChanged } = createServices();
+        const mapping = new MappingService(services);
+        await mapping.refresh();
+        const readFile = vi.spyOn(workspace.fs, "readFile");
+        const loaded = vi.fn();
+        mapping.onDidLoad(loaded);
+        vi.useFakeTimers();
+        issueChanged.fire({ issueId: "a" });
+        issueChanged.fire({ issueId: "b" });
+        issueChanged.fire({ issueId: "a", part: "comments" });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(query).toHaveBeenCalledTimes(2);
+        expect(loaded).toHaveBeenCalledTimes(1);
+        issueChanged.fire({ issueId: "a", part: "comments" });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(query).toHaveBeenCalledTimes(2);
+        expect(readFile).not.toHaveBeenCalled();
+        expect(mapping.components).toHaveLength(1);
     });
 
     it("only tells about changes, unless the user refreshes", async () => {

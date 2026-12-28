@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import type { MappedComponentsQuery, MappedComponentsQueryVariables } from "../../../src/gql/graphql";
-import type { GropiusApi, Services } from "../../../src/extension/services";
+import type { GropiusApi, IssueChange, Services } from "../../../src/extension/services";
 import { EventEmitter } from "../vscode";
 
 const version = (id: string, name: string, count: number) => ({
@@ -36,6 +36,7 @@ export function answer({ components, versions, projects }: MappedComponentsQuery
                 id: component.id,
                 name: component.name,
                 description: `About ${component.name}`,
+                canAffect: true,
                 issues: { __typename: "IssueConnection" as const, totalCount: component.open },
                 versions: {
                     __typename: "ComponentVersionConnection" as const,
@@ -63,11 +64,13 @@ export function answer({ components, versions, projects }: MappedComponentsQuery
 export function createServices(query: (variables: never) => unknown = answer) {
     const sessionChanged = new EventEmitter<void>();
     const session = { url: "https://gropius.example", user: { id: "u" } as { id: string } | undefined };
+    const issueChanged = new EventEmitter<IssueChange>();
     const queryMock = vi.fn(async (_document: unknown, variables: never) => query(variables));
     const services = {
         log: { error: vi.fn() },
         session: Object.assign(session, { onDidChange: sessionChanged.event }),
-        api: { query: queryMock }
-    } as unknown as Pick<Services, "log" | "session" | "api">;
-    return { services, api: services.api as GropiusApi, query: queryMock, session, sessionChanged };
+        api: { query: queryMock },
+        issues: { onDidChangeIssue: issueChanged.event }
+    } as unknown as Pick<Services, "log" | "session" | "api" | "issues">;
+    return { services, api: services.api as GropiusApi, query: queryMock, session, sessionChanged, issueChanged };
 }

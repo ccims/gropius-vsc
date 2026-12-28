@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+
 /** A component version or the issues of one, by the start of its label */
 const element = (graph, label) => graph.locator(`[data-element][aria-label^="${label}"]`);
 
@@ -32,13 +34,23 @@ export default [
 
             await window.runCommand("Developer: Reload Window");
             await window.view("Components").getByRole("button", { name: "Sign In" }).waitFor();
-            await issueTab.waitFor();
+            const neutralTab = page.getByRole("tab", { name: "Issue Graph" });
+            await neutralTab.waitFor();
             const reloaded = await window.webview("graph");
-            await reloaded.getByRole("alert").waitFor();
+            await reloaded.getByText("Sign in to see the graph").waitFor();
             await window.screenshot("issue-graph-signed-out");
             await signIn();
             await showsIssueGraph();
+            await issueTab.waitFor();
             await window.screenshot("issue-graph-reloaded");
+
+            // without a reload, the panel must not keep what it has shown
+            await window.runCommand("Gropius: Sign Out");
+            await neutralTab.waitFor();
+            const signedOut = await window.webview("graph");
+            await signedOut.getByText("Sign in to see the graph").waitFor();
+            assert.equal(await element(signedOut, "Shop").count(), 0);
+            assert.equal(await window.offersCommand("Gropius: Show Issue Graph"), false);
         }
     }
 ];
