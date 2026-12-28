@@ -3,7 +3,7 @@ import { FindIssuesDocument, RecentIssuesDocument } from "../../../gql/graphql";
 import type { IssuePickItemFragment } from "../../../gql/graphql";
 import { errorMessage } from "../../../shared/rpc";
 import type { GropiusApi } from "../../services";
-import { searchQuery } from "../../mapping/searchQuery";
+import { searchQuery } from "../../searchQuery";
 
 const SEARCH_DELAY = 250;
 const MAX_RESULTS = 50;

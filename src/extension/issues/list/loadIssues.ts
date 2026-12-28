@@ -1,7 +1,7 @@
 import { IssueListDocument, IssueListSearchDocument } from "../../../gql/graphql";
 import type { IssueFilterInput } from "../../../gql/graphql";
 import type { IssuePage, IssueRequest } from "../../../shared/issueListApi";
-import { searchQuery } from "../../mapping/searchQuery";
+import { searchQuery } from "../../searchQuery";
 import { GropiusApiError } from "../../services";
 import type { GropiusApi } from "../../services";
 import { issueFilter, issueOrder } from "./issueQuery";
