@@ -5,6 +5,7 @@ import { openIssues } from "../../../src/shared/issueListApi";
 import type { IssueRequest, NewIssueOptions, Shown } from "../../../src/shared/issueListApi";
 import type { WebviewMessage } from "../../../src/shared/rpc";
 import { generalOptions, toggleOption } from "../../../src/webview/issues/filterSelection";
+import { deferred } from "../deferred";
 
 const issue = (id: string) => ({
     id,
@@ -42,6 +43,7 @@ const options: NewIssueOptions = { canCreate: true, templates: [template], label
 const api = {
     shown: vi.fn(async () => shown),
     issues: vi.fn(async (_request: IssueRequest) => ({ issues: [issue("1"), issue("2")], hasMore: false, total: 2 })),
+    filterOptions: vi.fn(async () => [{ kind: "label", id: "ux", name: "ux" }]),
     showIssue: vi.fn(async (_id: string) => undefined),
     newIssueOptions: vi.fn(async () => options),
     createIssue: vi.fn(async (_issue: unknown) => undefined)
@@ -114,6 +116,31 @@ describe("the list", () => {
     });
 });
 
+test("the error of the component before is not shown", async () => {
+    const answer = deferred<never>();
+    api.issues.mockImplementationOnce(() => answer.promise);
+    const wrapper = await load();
+    const scope = { componentId: "bank", componentName: "Bank" };
+    await send({ kind: "event", name: "shown", value: { ...shown, scope } });
+    answer.reject(new Error("No answer in time"));
+    await flushPromises();
+    expect(wrapper.text()).toContain("Issue 1");
+    expect(wrapper.find("[role=alert]").exists()).toBe(false);
+});
+
+test("the options of the filter are only loaded when it is opened", async () => {
+    const wrapper = await load();
+    await wrapper.find("button[title=Filter]").trigger("click");
+    const input = document.querySelector<HTMLInputElement>(".popover input")!;
+    for (const text of ["u", "ux"]) {
+        input.value = text;
+        input.dispatchEvent(new Event("input"));
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    expect(document.querySelectorAll(".popover [role=option]")).toHaveLength(1);
+    expect(api.filterOptions).toHaveBeenCalledTimes(1);
+});
+
 describe("a new issue", () => {
     const newIssue = { kind: "event", name: "newIssue", value: shown.scope };
 
@@ -145,6 +172,26 @@ describe("a new issue", () => {
             labelIds: []
         });
         expect(wrapper.find("form").exists()).toBe(false);
+    });
+
+    test("is kept while the list is shown", async () => {
+        const wrapper = await load();
+        const isShown = (selector: string) => wrapper.find(selector).isVisible();
+        await send(newIssue);
+        await wrapper.find("form input[type=text]").setValue("Crash");
+        await wrapper.find("button[title^='Back to the list']").trigger("click");
+        expect([isShown("form"), isShown("[role=listbox]")]).toEqual([false, true]);
+        await wrapper.find(".continue").trigger("click");
+        expect([isShown("form"), isShown(".view")]).toEqual([true, false]);
+
+        const scope = { componentId: "bank", componentName: "Bank" };
+        await send({ kind: "event", name: "shown", value: { ...shown, currentIssueId: "1" } });
+        expect(isShown("form")).toBe(true);
+        await send({ kind: "event", name: "shown", value: { ...shown, scope } });
+        expect(isShown("form")).toBe(false);
+        await send(newIssue);
+        expect(wrapper.find<HTMLInputElement>("form input[type=text]").element.value).toBe("Crash");
+        expect(isShown("form")).toBe(true);
     });
 
     test("stays open with the reason if it could not be created", async () => {

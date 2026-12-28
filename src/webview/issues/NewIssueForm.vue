@@ -1,6 +1,7 @@
 <template>
     <form class="new-issue" @submit.prevent="submit">
         <header>
+            <IconButton icon="arrow-left" title="Back to the list, the draft is kept" @click="emit('back')" />
             <h2 class="ellipsis" :title="draft.scope.componentName">New issue on {{ draft.scope.componentName }}</h2>
             <IconButton icon="close" title="Discard this issue" @click="emit('close')" />
         </header>
@@ -22,7 +23,14 @@
                 <span>Title</span>
                 <span class="title">
                     <IssueIcon v-if="icon" :issue="icon" />
-                    <input ref="title" v-model="draft.title" type="text" required pattern=".*\S.*" />
+                    <input
+                        ref="title"
+                        v-model="draft.title"
+                        type="text"
+                        required
+                        pattern=".*\S.*"
+                        :readonly="creation.running.value"
+                    />
                 </span>
             </label>
             <div class="columns">
@@ -47,23 +55,24 @@
             </div>
             <div class="field">
                 <span>Description</span>
-                <MarkdownEditor v-model="draft.body" placeholder="Description" @open="client.api.openUrl($event)" />
+                <MarkdownEditor
+                    v-model="draft.body"
+                    placeholder="Description"
+                    :readonly="creation.running.value"
+                    @open="client.api.openUrl($event)"
+                />
             </div>
             <TemplatedFields v-model="draft.fields" :specifications="requiredFields" />
             <div v-if="options.labels.length > 0" class="field">
                 <span>Labels</span>
                 <div class="labels">
-                    <LabelChip v-for="label in draft.labels" :key="label.id" :label="label">
-                        <button
-                            type="button"
-                            class="plain"
-                            :title="`Remove ${label.name}`"
-                            :aria-label="`Remove ${label.name}`"
-                            @click="toggleLabel(label)"
-                        >
-                            <span class="codicon codicon-close" aria-hidden="true"></span>
-                        </button>
-                    </LabelChip>
+                    <LabelChip
+                        v-for="label in draft.labels"
+                        :key="label.id"
+                        :label="label"
+                        :remove-title="`Remove the label ${label.name}`"
+                        @remove="toggleLabel(label)"
+                    />
                     <SearchSelect keep-open :search="searchLabels" placeholder="Label" @select="toggleLabel">
                         <template #trigger="{ open, isOpen }">
                             <IconButton icon="add" title="Add a label" :aria-expanded="isOpen" @click="open" />
@@ -116,7 +125,12 @@ import TemplatedFields from "./TemplatedFields.vue";
 
 /** Its content is changed directly, so it is saved while the user enters it */
 const draft = defineModel<Draft>({ required: true });
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{
+    /** Shows the list, but keeps the draft */
+    back: [];
+    /** Discards the draft */
+    close: [];
+}>();
 
 const loading = useAction();
 const creation = useAction();
@@ -141,6 +155,8 @@ watch(template, (current) => {
         applyTemplate(draft.value, current, saved.initialStates[current.id]);
     }
 });
+
+defineExpose({ focus: () => titleInput.value?.focus() });
 
 onMounted(load);
 
@@ -193,6 +209,7 @@ header {
 }
 
 h2 {
+    flex: 1;
     margin: 0;
     font-size: 1em;
     font-weight: 600;
@@ -223,10 +240,6 @@ label,
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-}
-
-.labels .codicon-close {
-    font-size: 12px;
 }
 
 .unselected {

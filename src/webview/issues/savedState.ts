@@ -26,6 +26,8 @@ interface SavedState {
     filter: FilterOption[];
     sort: IssueSort;
     draft: Draft | undefined;
+    /** The list is shown although there is a draft */
+    isDraftHidden: boolean;
     /** The state new issues get, by the id of the template */
     initialStates: Record<string, string>;
 }
@@ -35,6 +37,7 @@ export const saved = reactive<SavedState>({
     filter: [openIssues],
     sort: { field: "updated", descending: true },
     draft: undefined,
+    isDraftHidden: false,
     initialStates: {},
     ...client.state.get<Partial<SavedState>>()
 });

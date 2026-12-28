@@ -1,6 +1,25 @@
 <template>
-    <NewIssueForm v-if="saved.draft" :key="saved.draft.scope.componentId" v-model="saved.draft" @close="closeDraft" />
-    <div v-show="!saved.draft" class="view">
+    <!-- only hidden, so it keeps everything that is entered -->
+    <NewIssueForm
+        v-if="saved.draft"
+        v-show="isFormShown"
+        ref="form"
+        :key="saved.draft.scope.componentId"
+        v-model="saved.draft"
+        @back="showList"
+        @close="closeDraft"
+    />
+    <div v-show="!isFormShown" class="view">
+        <button
+            v-if="saved.draft"
+            ref="continue"
+            type="button"
+            class="secondary continue"
+            :title="`New issue on ${saved.draft.scope.componentName}: ${saved.draft.title}`"
+            @click="showForm"
+        >
+            Continue Draft
+        </button>
         <template v-if="scope">
             <ScopeBar :scope="scope" :total="total" />
             <FilterBar v-model:search="search" :component-id="scope.componentId" />
@@ -29,7 +48,7 @@
     </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import type { Shown } from "../../shared/issueListApi";
 import type { IssueScope } from "../../shared/issueScope";
 import ErrorMessage from "../ui/ErrorMessage.vue";
@@ -47,6 +66,9 @@ const isLoaded = ref(false);
 const scope = ref<IssueScope>();
 const currentIssueId = ref<string>();
 const list = useTemplateRef("list");
+const form = useTemplateRef("form");
+const continueButton = useTemplateRef("continue");
+const isFormShown = computed(() => saved.draft !== undefined && !saved.isDraftHidden);
 
 const { search, issues, total, loaded, loading, error, generation, reload, loadMore } = useIssueList(() => scope.value);
 
@@ -61,6 +83,10 @@ function show(shown: Shown): void {
         saved.componentId = shown.scope.componentId;
         saved.filter = generalOptions(saved.filter);
         search.value = "";
+    }
+    if (scope.value && JSON.stringify(shown.scope) !== JSON.stringify(scope.value)) {
+        // the user wants to see other issues
+        saved.isDraftHidden = true;
     }
     scope.value = shown.scope;
     currentIssueId.value = shown.currentIssueId;
@@ -80,6 +106,19 @@ function startDraft(draftScope: IssueScope): void {
         labels: [],
         versionId: draftScope.version?.id ?? ""
     };
+    void showForm();
+}
+
+async function showForm(): Promise<void> {
+    saved.isDraftHidden = false;
+    await nextTick();
+    form.value?.focus();
+}
+
+async function showList(): Promise<void> {
+    saved.isDraftHidden = true;
+    await nextTick();
+    continueButton.value?.focus();
 }
 
 function closeDraft(): void {
@@ -112,6 +151,11 @@ onMounted(async () => {
     display: flex;
     flex-direction: column;
     height: 100vh;
+}
+
+.continue {
+    flex: none;
+    margin: 4px 8px;
 }
 
 .progress {
