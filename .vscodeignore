@@ -5,6 +5,7 @@
 # licences of the bundled packages
 !out/**/*.LICENSE.txt
 !resources/*
+!resources/schemas/*
 !package.json
 !README.md
 !CHANGELOG.md
