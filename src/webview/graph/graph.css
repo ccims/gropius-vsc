@@ -1,0 +1,73 @@
+/* The colours of the graph editor, which creates its elements itself. Not scoped for that reason. */
+
+html,
+body,
+#app {
+    height: 100%;
+}
+
+body {
+    overflow: hidden;
+}
+
+.sprotty,
+.sprotty svg {
+    width: 100%;
+    height: 100%;
+}
+
+.sprotty svg {
+    --diagram-grid: color-mix(in srgb, var(--vscode-editor-foreground) 20%, transparent);
+    --background-overlay-color: color-mix(in srgb, var(--vscode-editor-background) 75%, transparent);
+    --shape-stroke-color: var(--vscode-editor-foreground);
+    --version-chip-background: var(--vscode-badge-background);
+    --version-chip-color: var(--vscode-badge-foreground);
+    --selected-shape-stroke-color: var(--vscode-focusBorder);
+    --selected-shape-fill-color: color-mix(in srgb, var(--vscode-focusBorder) 25%, transparent);
+    --issue-open-color: var(--vscode-charts-green);
+    --issue-closed-color: var(--vscode-charts-red);
+    --issue-relation-stroke-color: color-mix(in srgb, var(--vscode-editor-foreground) 50%, transparent);
+    --highlight-stroke-color: var(--vscode-focusBorder);
+    --highlight-fill-color: color-mix(in srgb, var(--vscode-focusBorder) 25%, transparent);
+    color: var(--vscode-editor-foreground);
+    outline: none;
+}
+
+/* The text on the shape of a component, on which the colours of its template are */
+.sprotty .component > g > foreignObject > .label {
+    color: var(--label-color, inherit);
+}
+
+/* The version of a component that belongs to a folder of the workspace */
+.sprotty .component.mapped > foreignObject > .chip {
+    background: var(--vscode-button-background, var(--version-chip-background));
+    color: var(--vscode-button-foreground, var(--version-chip-color));
+    outline: 2px solid var(--vscode-contrastActiveBorder, transparent);
+}
+
+.sprotty .issue-affected .chip {
+    border: 1px solid var(--vscode-contrastBorder, transparent);
+}
+
+.sprotty [data-element]:focus {
+    outline: none;
+}
+
+.sprotty .component:focus-visible > g > .shape {
+    stroke: var(--vscode-focusBorder);
+    stroke-width: 4px;
+}
+
+.sprotty .issue-type:focus-visible > .issue-type-folder {
+    stroke: var(--vscode-focusBorder);
+    stroke-width: 4px;
+}
+
+/* The published version of the editor draws the icons of 24x24 in a quarter of their size */
+.sprotty .issue-type > g {
+    transform: translate(6px, 4px) scale(1.25);
+}
+
+.sprotty foreignObject {
+    overflow: visible;
+}
