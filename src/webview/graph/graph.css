@@ -20,8 +20,8 @@ body {
     --diagram-grid: color-mix(in srgb, var(--vscode-editor-foreground) 20%, transparent);
     --background-overlay-color: color-mix(in srgb, var(--vscode-editor-background) 75%, transparent);
     --shape-stroke-color: var(--vscode-editor-foreground);
-    --version-chip-background: var(--vscode-badge-background);
-    --version-chip-color: var(--vscode-badge-foreground);
+    --version-chip-background: color-mix(in srgb, var(--vscode-editor-foreground) 20%, var(--vscode-editor-background));
+    --version-chip-color: var(--vscode-editor-foreground);
     --selected-shape-stroke-color: var(--vscode-focusBorder);
     --selected-shape-fill-color: color-mix(in srgb, var(--vscode-focusBorder) 25%, transparent);
     --issue-open-color: var(--vscode-charts-green);
