@@ -1,10 +1,3 @@
-/** Tokens belong to a client of a server, so both together identify a session */
-export interface Server {
-    /** Without a slash at the end */
-    url: string;
-    clientId: string;
-}
-
 /** @throws {Error} with a message for the user */
 export function normalizeUrl(input: string): string {
     const text = input.trim();
@@ -23,8 +16,12 @@ export function normalizeUrl(input: string): string {
     return url.origin + url.pathname.replace(/\/+$/, "");
 }
 
+/** Whether the address is the one of the computer that uses it */
+export function isLoopback(url: string): boolean {
+    return /^(localhost|.+\.localhost|127(\.\d+){3}|\[::1\])$/.test(new URL(url).hostname);
+}
+
 /** Whether passwords and tokens could be read on the way to the server */
 export function isInsecure(url: string): boolean {
-    const { protocol, hostname } = new URL(url);
-    return protocol === "http:" && !/^(localhost|.+\.localhost|127(\.\d+){3}|\[::1\])$/.test(hostname);
+    return new URL(url).protocol === "http:" && !isLoopback(url);
 }

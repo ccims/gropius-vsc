@@ -5,7 +5,6 @@ import path from "node:path";
 import type { Disposable, SecretStorage } from "vscode";
 import type { GropiusUserInfo } from "../services";
 import { withFileLock } from "./fileLock";
-import type { Server } from "./server";
 
 export interface StoredSession {
     refreshToken: string;
@@ -24,15 +23,11 @@ const TAG_BYTES = 16;
  * that stays the same, and the session is in a file encrypted with it, which is always up to date and can be locked.
  */
 export class SessionStore {
-    private readonly id: string;
-
     constructor(
-        server: Server,
+        private readonly url: string,
         private readonly secrets: SecretStorage,
         private readonly folder: string
-    ) {
-        this.id = JSON.stringify([server.url, server.clientId]);
-    }
+    ) {}
 
     async read(): Promise<StoredSession | undefined> {
         const key = await this.key();
@@ -114,13 +109,13 @@ export class SessionStore {
 
     /** The name depends on the key, so windows that do not share the secret storage do not share a session either */
     private file(key: Buffer): string {
-        const name = createHmac("sha256", key).update(this.id).digest("hex").slice(0, 32);
+        const name = createHmac("sha256", key).update(this.url).digest("hex").slice(0, 32);
         return path.join(this.folder, name);
     }
 
     private encrypt(key: Buffer, session: StoredSession): Buffer {
         const iv = randomBytes(IV_BYTES);
-        const cipher = createCipheriv("aes-256-gcm", key, iv).setAAD(Buffer.from(this.id));
+        const cipher = createCipheriv("aes-256-gcm", key, iv).setAAD(Buffer.from(this.url));
         const content = Buffer.concat([cipher.update(JSON.stringify(session), "utf8"), cipher.final()]);
         return Buffer.concat([iv, cipher.getAuthTag(), content]);
     }
@@ -131,7 +126,7 @@ export class SessionStore {
             const decipher = createDecipheriv("aes-256-gcm", key, content.subarray(0, IV_BYTES), {
                 authTagLength: TAG_BYTES
             });
-            decipher.setAAD(Buffer.from(this.id));
+            decipher.setAAD(Buffer.from(this.url));
             decipher.setAuthTag(content.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
             const text = decipher.update(content.subarray(IV_BYTES + TAG_BYTES), undefined, "utf8");
             return JSON.parse(text + decipher.final("utf8")) as StoredSession;

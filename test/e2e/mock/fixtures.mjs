@@ -1,7 +1,7 @@
 /** The data of the mock: a small web shop */
 
 export const account = { username: "alice", password: "alice-password" };
-export const clientId = "11111111-0000-4000-8000-000000000001";
+export const clientId = "gropius-vscode";
 
 /** Names the entities the scenarios refer to. The ids in `test/e2e/workspace` are those of the shop and its frontend. */
 export function createFixtures() {

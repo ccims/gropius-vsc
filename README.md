@@ -26,19 +26,9 @@ It needs Visual Studio Code 1.100 or newer.
 
 ### 2. Connect it with your server
 
-Run _Gropius: Set Up Server_. It asks for the address of the server and the id of the auth client, which you get from the administrator of the server. They are stored in the settings `gropius.url` and `gropius.clientId`. Then choose _Sign In_; the login page of Gropius opens in the browser.
+Run _Gropius: Set Up Server_ and enter the address of the server, the same one you use in the browser. Then choose _Sign In_: the login page of your Gropius server opens in the browser, which returns to Visual Studio Code after the login. If it cannot return, for example because Visual Studio Code runs on another computer, the extension shows a code that you enter on the page of the server.
 
-#### For administrators: create the auth client
-
-One auth client is enough for all users. In Gropius, open _Admin → OAuth2_ and create one with:
-
-| Field           | Value                             |
-| --------------- | --------------------------------- |
-| Redirect URLs   | `http://127.0.0.1:47811/callback` |
-| Requires secret | off                               |
-| Is valid        | on                                |
-
-Gropius gives every auth client created there the scope `backend`, which the extension needs. Copy the id with the button _Copy auth client id_ and give it to the users.
+**Only enter your password on the pages of your Gropius server in the browser.** The extension never asks for it, and neither does Visual Studio Code.
 
 ### 3. Map folders to components
 
@@ -83,12 +73,22 @@ rootFolders:
 | Setting                          | Meaning                                                          |
 | -------------------------------- | ---------------------------------------------------------------- |
 | `gropius.url`                    | Address of the server, for example `https://gropius.example.org` |
-| `gropius.clientId`               | Id of the auth client                                            |
 | `gropius.artefacts.showInEditor` | Mark the lines artefacts refer to in the editor, on by default   |
+
+## Remote windows
+
+With SSH, containers, WSL or Visual Studio Code in the browser, the extension runs on the remote computer, where the files are. The sign-in, links and avatars open on yours. So:
+
+- Both computers have to reach the server at the same address. `localhost` is the remote computer for the extension, and your own one for the browser.
+- `gropius.url` is a setting of the computer the extension runs on, so you set it up and sign in once for each of them. A repository cannot change it.
+- In the browser, the views only work if Visual Studio Code has an address with `https` or on `localhost`. Some servers of Visual Studio Code do not keep secrets; then you have to sign in again after you reload the page.
 
 ## Troubleshooting
 
-- **The browser cannot open `127.0.0.1:47811` after the login**: the browser runs on another computer than the extension (remote window), or another program uses the port. Copy the address the browser ended at, choose _paste the address_ in the notification of the sign-in and insert it there.
+- **The server is too old for this extension**: its login service does not know the extension yet, an administrator has to update Gropius.
+- **The server does not know the address**: use exactly the address its pages have in the browser, not another name or port of the same server.
+- **The browser does not return after the login**: choose _use a code instead_ in the notification of the sign-in.
+- **In a remote window, the server is not found**: see [Remote windows](#remote-windows).
 - **You have to sign in again after a break**: the server ends a session that is not used for some time (by default two hours). It does not take long while you are still logged in to Gropius in the browser.
 - **You want to sign in as somebody else**: sign out in VS Code _and_ in the browser.
 - **Marked lines do not follow after you saved a file**: the lines of an artefact are the same for everybody, so they are only stored when you choose _artefacts moved_ in the status bar.

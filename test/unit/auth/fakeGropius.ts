@@ -3,9 +3,8 @@ import { createServer } from "node:http";
 import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
-import { REDIRECT_URI } from "../../../src/extension/auth/oauth";
 
-export const CLIENT_ID = "client";
+const CLIENT_ID = "gropius-vscode";
 
 /** The parts of the login service and the backend the sign-in needs, with their rules for refresh tokens */
 export class FakeGropius {
@@ -22,6 +21,9 @@ export class FakeGropius {
     readonly accessTokens = new Set<string>();
     expiresIn = 600;
     unavailable = false;
+    knowsClient = true;
+    /** What the login service answers to the next polls of the device flow; tokens after that */
+    deviceAnswers: string[] = [];
     graphql: () => unknown = () => ({ data: { currentUser: { id: "1", username: "alice", displayName: "Alice" } } });
 
     async start(): Promise<this> {
@@ -46,10 +48,14 @@ export class FakeGropius {
         [...this.sessions.keys()].forEach((id) => this.sessions.set(id, undefined));
     }
 
-    /** What the browser does: @returns the address it is sent to */
-    async browse(url: string): Promise<string> {
+    /** What the browser does: @returns the address the page of the login service sends it to */
+    async browse(url: string): Promise<URL> {
         const response = await fetch(url, { redirect: "manual" });
-        return response.headers.get("location") ?? "";
+        const { searchParams } = new URL(response.headers.get("location")!);
+        const { target } = JSON.parse(Buffer.from(searchParams.get("state")!, "base64url").toString());
+        const address = new URL(target);
+        searchParams.forEach((value, name) => address.searchParams.set(name, value));
+        return address;
     }
 
     private async answer(request: IncomingMessage): Promise<{ status: number; body?: unknown; location?: string }> {
@@ -64,6 +70,11 @@ export class FakeGropius {
                 return { status: 200, body: [{ typeName: "userpass" }] };
             case "/auth/oauth/authorize":
                 return this.authorize(url.searchParams);
+            case "/auth/oauth/device_authorization":
+                return {
+                    status: 200,
+                    body: { device_code: "d", user_code: "BCDF-GHJK", expires_in: 600, interval: 0 }
+                };
             case "/auth/oauth/token":
                 return this.token(new URLSearchParams(body));
             case "/api/graphql":
@@ -79,13 +90,17 @@ export class FakeGropius {
     }
 
     private authorize(parameters: URLSearchParams) {
-        if (parameters.get("client_id") !== CLIENT_ID || parameters.get("redirect_uri") !== REDIRECT_URI) {
+        if (parameters.get("client_id") !== CLIENT_ID || !this.knowsClient) {
             return refuse("invalid_client", "Client unknown or unauthorized");
+        }
+        const redirect = `${this.url}/auth/flow/vscode`;
+        if (parameters.get("redirect_uri") !== redirect) {
+            return refuse("invalid_request", "Redirect URL not allowed");
         }
         const code = randomUUID();
         this.codes.set(code, parameters.get("code_challenge") ?? "");
         const result = new URLSearchParams({ code, state: parameters.get("state") ?? "" });
-        return { status: 302, location: `${REDIRECT_URI}?${result}` };
+        return { status: 302, location: `${redirect}?${result}` };
     }
 
     private token(parameters: URLSearchParams) {
@@ -97,6 +112,10 @@ export class FakeGropius {
             }
             this.codes.delete(code);
             return this.issue(randomUUID());
+        }
+        if (parameters.get("device_code") === "d") {
+            const error = this.deviceAnswers.shift();
+            return error ? refuse(error, error) : this.issue(randomUUID());
         }
         const token = parameters.get("refresh_token") ?? "";
         const id = token.split("/")[0]!;

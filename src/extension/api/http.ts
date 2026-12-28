@@ -1,3 +1,6 @@
+import * as vscode from "vscode";
+import { isLoopback } from "../auth/server";
+
 /** There was no answer from the server. This says nothing about the session. */
 export class ConnectionError extends Error {}
 
@@ -41,7 +44,17 @@ function readable(error: unknown, url: string, signal?: AbortSignal | null): unk
     if (error instanceof Error && error.name === "TimeoutError") {
         return new ConnectionError(`${origin} did not answer in time`, { cause: error });
     }
-    return new ConnectionError(`There is no connection to ${origin} (${reason(error)})`, { cause: error });
+    return new ConnectionError(`There is no connection to ${origin} (${reason(error)})${hint(origin)}`, {
+        cause: error
+    });
+}
+
+/** The extension runs where the files are, so in a remote window not on the computer in front of the user */
+function hint(origin: string): string {
+    const isRemote = vscode.env.remoteName !== undefined || vscode.env.uiKind === vscode.UIKind.Web;
+    return isRemote && isLoopback(origin)
+        ? `. In this window, ${new URL(origin).hostname} is the remote computer the extension runs on`
+        : "";
 }
 
 /** `fetch` hides the reason in the cause */

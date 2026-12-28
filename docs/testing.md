@@ -26,7 +26,7 @@ By default, the scenarios run against `test/e2e/mock`: a server with the address
 
 ### A real server
 
-To run them against a real Gropius, set `GROPIUS_URL`, `GROPIUS_CLIENT_ID` (see the [README](../README.md#for-administrators-create-the-auth-client)), `GROPIUS_USER`, `GROPIUS_PASSWORD` and `GROPIUS_MAPPING`, the path of a `.gropius.yaml` with components of that server. Scenarios that change data or rely on the fixtures are marked with `only: "mock"` and left out.
+To run them against a real Gropius, set `GROPIUS_URL` (exactly the address the server is configured with), `GROPIUS_USER`, `GROPIUS_PASSWORD` and `GROPIUS_MAPPING`, the path of a `.gropius.yaml` with components of that server. Scenarios that change data or rely on the fixtures are marked with `only: "mock"` and left out.
 
 ### Writing a scenario
 
@@ -46,5 +46,7 @@ export default [
     }
 ];
 ```
+
+A scenario with `host: "code.localhost"` opens VS Code under that name. To the extension and the login service, the browser then is on another computer.
 
 `window` is a `VscodeWindow` (`test/e2e/harness/vscodeWindow.mjs`). It runs commands, answers quick picks and input boxes, opens files and views, and finds the content of a webview; `window.page` is the page of Playwright for everything else.

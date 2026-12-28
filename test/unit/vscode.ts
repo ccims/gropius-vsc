@@ -39,6 +39,9 @@ export class Uri {
         readonly path: string,
         private readonly search = ""
     ) {}
+    get query(): string {
+        return this.search.slice(1);
+    }
     get fsPath(): string {
         return this.path;
     }
@@ -183,12 +186,16 @@ export const window = {
     showInputBox: async (_options?: unknown, _token?: unknown): Promise<string | undefined> => undefined,
     showInformationMessage: async (..._args: unknown[]): Promise<string | undefined> => undefined,
     showWarningMessage: async (..._args: unknown[]): Promise<string | undefined> => undefined,
-    showErrorMessage: async (..._args: unknown[]): Promise<string | undefined> => undefined
+    showErrorMessage: async (..._args: unknown[]): Promise<string | undefined> => undefined,
+    registerUriHandler: (_handler: { handleUri(uri: Uri): unknown }) => new Disposable(() => undefined)
 };
 
 export const env = {
     remoteName: undefined as string | undefined,
     uiKind: UIKind.Desktop,
+    uriScheme: "vscode",
+    clipboard: { writeText: async (_text: string): Promise<void> => undefined },
+    asExternalUri: async (uri: Uri): Promise<Uri> => uri,
     openExternal: async (_uri: { toString(): string }): Promise<boolean> => true
 };
 
