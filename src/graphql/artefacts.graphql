@@ -162,6 +162,12 @@ mutation updateArtefactLines($id: ID!, $from: Int!, $to: Int!) {
     }
 }
 
+mutation deleteArtefact($id: ID!) {
+    deleteArtefact(input: { id: $id }) {
+        id
+    }
+}
+
 mutation createArtefactTemplate($input: CreateArtefactTemplateInput!) {
     createArtefactTemplate(input: $input) {
         artefactTemplate {

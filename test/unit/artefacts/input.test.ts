@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { fieldChoices, isRequired, parseFieldValue } from "../../../src/extension/artefacts/fieldValues";
-import { toSearchQuery } from "../../../src/extension/artefacts/searchQuery";
 
 describe("templated fields", () => {
     it("only requires what cannot be empty", () => {
@@ -33,16 +32,5 @@ describe("templated fields", () => {
         ["{", { properties: {} }]
     ])("refuses %s for %o", (text, schema) => {
         expect(() => parseFieldValue(text, schema)).toThrow(/^Enter/);
-    });
-});
-
-describe("toSearchQuery", () => {
-    it("finds all words, the last one while it is typed", () => {
-        expect(toSearchQuery(" order  twi")).toBe("order AND twi*");
-        expect(toSearchQuery("  ")).toBeUndefined();
-    });
-
-    it("takes special characters as text", () => {
-        expect(toSearchQuery('a/b (c) "d OR')).toBe('a AND b AND \\(c\\) AND \\"d AND \\OR*');
     });
 });

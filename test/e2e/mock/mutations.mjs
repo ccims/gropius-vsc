@@ -58,6 +58,35 @@ export function createMutations({ entities, add, createIssue, alice }) {
             });
             issue.issueComments.push(issueComment);
             return { issueComment };
+        },
+        createArtefact({ trackable: id, template, ...fields }) {
+            const trackable = get(id);
+            const artefact = add("Artefact", {
+                ...fields,
+                trackable,
+                template: get(template),
+                issues: [],
+                referencingComments: []
+            });
+            trackable.artefacts.push(artefact);
+            return { artefact };
+        },
+        updateArtefact({ id, ...fields }) {
+            return { artefact: Object.assign(get(id), fields) };
+        },
+        addArtefactToIssue({ issue: issueId, artefact: id }) {
+            const [issue, artefact] = [get(issueId), get(id)];
+            issue.artefacts.push(artefact);
+            artefact.issues.push(issue);
+            return { addedArtefactEvent: event("AddedArtefactEvent", issue, { addedArtefact: artefact }) };
+        },
+        deleteArtefact({ id }) {
+            const artefact = get(id);
+            for (const owner of [artefact.trackable, ...artefact.issues]) {
+                owner.artefacts.splice(owner.artefacts.indexOf(artefact), 1);
+            }
+            entities.delete(id);
+            return { id };
         }
     };
 }

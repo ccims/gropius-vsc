@@ -42,6 +42,9 @@ export class Uri {
     get fsPath(): string {
         return this.path;
     }
+    with({ scheme = this.scheme, authority = this.authority, path = this.path }: Partial<Uri>): Uri {
+        return new Uri(scheme, authority, path, this.search);
+    }
     toString(): string {
         return `${this.scheme}://${this.authority}${encodeURI(this.path)}${this.search}`;
     }

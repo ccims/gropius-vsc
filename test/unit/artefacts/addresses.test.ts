@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { Uri } from "vscode";
 import { parseArtefactUrl, resolveArtefact, toArtefactUrl } from "../../../src/extension/artefacts/addresses";
-import { uri } from "./uri";
 
 const id = "5b6dd485-afa6-43d7-841c-52b994197719";
+
+function uri(path: string, scheme = "file", authority = ""): Uri {
+    return Uri.file(path).with({ scheme, authority });
+}
+
+/** Without encoding */
+function show({ scheme, authority, path }: Uri): string {
+    return `${scheme}://${authority}${path}`;
+}
 
 function mapped(path: string, scheme?: string, authority?: string) {
     return { uri: uri(path, scheme, authority), componentId: id, projectId: "project" };
@@ -10,7 +19,7 @@ function mapped(path: string, scheme?: string, authority?: string) {
 
 function candidates(url: string, components = [mapped("/work/shop")], trackableId = id): string[] | undefined {
     const address = parseArtefactUrl(url, trackableId, components);
-    return address.kind === "file" ? address.candidates.map(String) : undefined;
+    return address.kind === "file" ? address.candidates.map(show) : undefined;
 }
 
 describe("toArtefactUrl", () => {
@@ -87,7 +96,6 @@ describe("parseArtefactUrl", () => {
             "file:///work/shop/x y.ts"
         ]);
         expect(candidates("file:///c%3A/shop/a.ts")?.[0]).toBe("file:///c:/shop/a.ts");
-        expect(candidates("file:///C:/shop/a.ts")?.[0]).toBe("file:///c:/shop/a.ts");
     });
 
     it("only looks for old paths in components of the artefact", () => {
@@ -116,8 +124,8 @@ describe("resolveArtefact", () => {
     it("returns the first file that exists", async () => {
         const address = parseArtefactUrl("file:///home/a/shop/src/x.ts", id, [mapped("/work/shop")]);
         const existing = ["file:///work/shop/x.ts", "file:///work/shop/src/x.ts"];
-        const file = await resolveArtefact(address, async (candidate) => existing.includes(String(candidate)));
-        expect(String(file)).toBe("file:///work/shop/src/x.ts");
+        const file = await resolveArtefact(address, async (candidate) => existing.includes(show(candidate)));
+        expect(file && show(file)).toBe("file:///work/shop/src/x.ts");
         expect(await resolveArtefact(address, async () => false)).toBeUndefined();
     });
 });

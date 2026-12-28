@@ -34,7 +34,8 @@ export function createResolver(schema, entities, mutations) {
         }
         if (info.fieldName.startsWith("search")) {
             // the operators of the search syntax are ignored, every word has to occur
-            const words = args.query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+            const text = args.query.replace(/\b(AND|OR|NOT)\b/g, " ").toLowerCase();
+            const words = text.match(/[\p{L}\p{N}]+/gu) ?? [];
             return ofType(type)
                 .filter((entity) => matches(entity, args.filter))
                 .filter((entity) => words.every((word) => searchText(entity).includes(word)))

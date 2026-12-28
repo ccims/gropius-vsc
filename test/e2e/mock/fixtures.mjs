@@ -54,7 +54,7 @@ export function createFixtures() {
         relationTypes: [dependsOn],
         templateFieldSpecifications: [{ name: "estimate", value: { type: "string", nullable: true } }]
     });
-    const artefactTemplate = add("ArtefactTemplate", { name: "Source code" });
+    const artefactTemplate = add("ArtefactTemplate", { name: "Source code", isAbstract: false, isDeprecated: false });
     const versionTemplate = add("ComponentVersionTemplate", { name: "Service version" });
     const componentTemplate = add("ComponentTemplate", {
         name: "Service",

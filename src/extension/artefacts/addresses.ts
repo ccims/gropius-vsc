@@ -1,4 +1,5 @@
-import type { Uri } from "vscode";
+import { Uri } from "vscode";
+import { isWithin, nameOf, pathWithin } from "../mapping/uris";
 import type { MappedComponent } from "../services";
 
 const portableScheme = "gropius-file";
@@ -20,22 +21,12 @@ export type ArtefactAddress =
 
 /** @returns the address of a file that is valid on every machine, undefined if the file is not part of the component */
 export function toArtefactUrl(uri: Uri, component: Mapped): string | undefined {
-    const root = component.uri;
-    if (uri.scheme !== root.scheme || uri.authority !== root.authority) {
+    if (!isWithin(uri, component.uri)) {
         return undefined;
     }
-    const rootPath = folderPath(root);
-    const path = normalizeDrive(uri.path);
-    let relative: string;
-    if (path === rootPath) {
-        // the component is a single file
-        relative = path.slice(path.lastIndexOf("/") + 1);
-    } else if (path.startsWith(`${rootPath}/`)) {
-        relative = path.slice(rootPath.length + 1);
-    } else {
-        return undefined;
-    }
-    return `${portableScheme}://${component.componentId}/${relative.split("/").map(encodeURIComponent).join("/")}`;
+    // the component can be a single file
+    const path = pathWithin(uri, component.uri).slice(1) || nameOf(uri);
+    return `${portableScheme}://${component.componentId}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 /**
@@ -125,21 +116,11 @@ function absoluteCandidates(host: string, segments: string[], components: readon
 }
 
 function below(root: Uri, segments: string[]): Uri[] {
-    const rootPath = folderPath(root);
-    const file = root.with({ path: `${rootPath}/${segments.join("/")}` });
+    const file = Uri.joinPath(root, ...segments);
     // the component can be a single file
-    return segments.length === 1 && rootPath.endsWith(`/${segments[0]}`) ? [root, file] : [file];
+    return segments.length === 1 && nameOf(root) === segments[0] ? [root, file] : [file];
 }
 
 function absolutePath(segments: string[]): string {
-    return normalizeDrive(`/${segments.join("/")}`);
-}
-
-function folderPath(uri: Uri): string {
-    return normalizeDrive(uri.path).replace(/\/+$/, "");
-}
-
-/** VS Code writes the letter of a Windows drive in both cases */
-function normalizeDrive(path: string): string {
-    return path.replace(/^\/[A-Z]:/, (drive) => drive.toLowerCase());
+    return `/${segments.join("/")}`;
 }

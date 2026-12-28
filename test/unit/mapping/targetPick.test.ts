@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { searchQuery } from "../../../src/extension/mapping/searchQuery";
+import { searchQuery } from "../../../src/extension/searchQuery";
 import { targetItems } from "../../../src/extension/mapping/targetPick";
 
 const version = (id: string, name: string, ...projects: string[]) => ({

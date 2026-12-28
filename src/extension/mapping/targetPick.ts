@@ -1,11 +1,11 @@
 import * as vscode from "vscode";
 import { FirstComponentsToMapDocument, SearchComponentsToMapDocument, VersionsToMapDocument } from "../../gql/graphql";
 import type { ComponentChoiceFragment, VersionsToMapQuery } from "../../gql/graphql";
+import { searchQuery } from "../searchQuery";
 import type { GropiusApi } from "../services";
 import type { MappingTarget } from "./config";
 import { compareVersions } from "./resolve";
 import { searchPick } from "./searchPick";
-import { searchQuery } from "./searchQuery";
 
 /** More are found by typing more */
 const COUNT = 50;

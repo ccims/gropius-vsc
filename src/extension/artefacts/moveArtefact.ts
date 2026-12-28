@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { uriKey } from "../mapping/uris";
 import type { ArtefactStore } from "./artefactStore";
 import { linesLabel } from "./model";
 import type { PlacedArtefact } from "./model";
@@ -22,7 +23,7 @@ export class ArtefactMover implements vscode.Disposable {
             // before the file can be closed
             vscode.window.onDidChangeActiveTextEditor(() => this.storePending()),
             vscode.workspace.onDidSaveTextDocument(() => this.storePending()),
-            vscode.workspace.onDidCloseTextDocument(({ uri }) => this.pending.delete(uri.toString()))
+            vscode.workspace.onDidCloseTextDocument(({ uri }) => this.pending.delete(uriKey(uri)))
         ];
     }
 
@@ -30,19 +31,15 @@ export class ArtefactMover implements vscode.Disposable {
         const { document, selection } = editor;
         const candidates = this.store
             .atLine(document.uri, selection.active.line + 1)
-            .filter(({ current }) => current !== undefined);
-        const editable = candidates.filter((artefact) => artefact.editable);
-        if (editable.length === 0) {
-            void vscode.window.showInformationMessage(
-                candidates.length > 0
-                    ? "You are not allowed to change the artefacts of this component."
-                    : "No artefact with lines at the cursor."
-            );
+            .filter(({ editable, current }) => editable && current !== undefined);
+        if (candidates.length === 0) {
+            void vscode.window.showInformationMessage("No artefact that can be moved at the cursor.");
             return;
         }
-        // the choice is kept while the shortcut is pressed several times
-        const artefact =
-            editable.find(({ id }) => id === this.lastMoved) ?? (await pickArtefact(editable, "Move which artefact?"));
+        // The choice is kept while the shortcut is pressed several times. Without one, nothing may be awaited: the next
+        // press would still start from the old lines.
+        const known = candidates.length === 1 ? candidates[0] : candidates.find(({ id }) => id === this.lastMoved);
+        const artefact = known ?? (await pickArtefact(candidates, "Move which artefact?"));
         if (!artefact?.current) {
             return;
         }
@@ -66,7 +63,7 @@ export class ArtefactMover implements vscode.Disposable {
     }
 
     private schedule(document: vscode.TextDocument, { id }: PlacedArtefact): void {
-        const file = document.uri.toString();
+        const file = uriKey(document.uri);
         this.pending.set(file, (this.pending.get(file) ?? new Set()).add(id));
         this.lastMoved = id;
         clearTimeout(this.timer);
@@ -78,7 +75,7 @@ export class ArtefactMover implements vscode.Disposable {
         clearTimeout(this.timer);
         this.lastMoved = undefined;
         for (const document of vscode.workspace.textDocuments) {
-            const file = document.uri.toString();
+            const file = uriKey(document.uri);
             const ids = this.pending.get(file);
             if (ids && !document.isDirty) {
                 this.pending.delete(file);

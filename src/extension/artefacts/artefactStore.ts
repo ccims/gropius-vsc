@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
-import { UpdateArtefactLinesDocument } from "../../gql/graphql";
+import { DeleteArtefactDocument, UpdateArtefactLinesDocument } from "../../gql/graphql";
 import { errorMessage } from "../../shared/rpc";
+import { uriKey } from "../mapping/uris";
 import { NotSignedInError } from "../services";
 import type { Services } from "../services";
 import { parseArtefactUrl, resolveArtefact } from "./addresses";
@@ -35,7 +36,7 @@ export class ArtefactStore implements vscode.Disposable {
             services.issues.onDidChangeIssue(scheduleRefresh),
             vscode.workspace.onDidChangeTextDocument((event) => this.textChanged(event)),
             vscode.workspace.onDidCloseTextDocument(({ uri }) => {
-                if (this.tracker.forget(uri.toString())) {
+                if (this.tracker.forget(uriKey(uri))) {
                     this.changeEmitter.fire();
                 }
             })
@@ -44,7 +45,7 @@ export class ArtefactStore implements vscode.Disposable {
     }
 
     at(uri: vscode.Uri): PlacedArtefact[] {
-        const file = uri.toString();
+        const file = uriKey(uri);
         return (this.files.get(file) ?? []).map((artefact) => ({
             ...artefact,
             current: this.tracker.current(file, artefact)
@@ -64,7 +65,7 @@ export class ArtefactStore implements vscode.Disposable {
 
     /** Only moves the artefact here, {@link storeLines} writes it to the server */
     move(uri: vscode.Uri, artefact: PlacedArtefact, lines: LineRange): void {
-        this.tracker.move(uri.toString(), artefact, lines);
+        this.tracker.move(uriKey(uri), artefact, lines);
         this.changeEmitter.fire();
     }
 
@@ -78,15 +79,22 @@ export class ArtefactStore implements vscode.Disposable {
                 }
             })
         );
-        this.changeEmitter.fire();
-        this.scheduleRefresh();
-        for (const issueId of new Set(artefacts.flatMap(({ issues }) => issues.map(({ id }) => id)))) {
-            this.services.issues.issueChanged(issueId);
-        }
+        this.changed(artefacts);
         const failure = results.find((result) => result.status === "rejected");
         if (failure) {
             throw failure.reason;
         }
+    }
+
+    async delete(artefact: PlacedArtefact): Promise<void> {
+        await this.services.api.query(DeleteArtefactDocument, { id: artefact.id });
+        for (const [file, artefacts] of this.files) {
+            this.files.set(
+                file,
+                artefacts.filter(({ id }) => id !== artefact.id)
+            );
+        }
+        this.changed([artefact]);
     }
 
     scheduleRefresh(): void {
@@ -100,6 +108,14 @@ export class ArtefactStore implements vscode.Disposable {
         clearTimeout(this.refreshTimer);
         this.lastRefresh++;
         vscode.Disposable.from(...this.disposables).dispose();
+    }
+
+    private changed(artefacts: PlacedArtefact[]): void {
+        this.changeEmitter.fire();
+        this.scheduleRefresh();
+        for (const issueId of new Set(artefacts.flatMap(({ issues }) => issues.map(({ id }) => id)))) {
+            this.services.issues.issueChanged(issueId);
+        }
     }
 
     private async refresh(): Promise<void> {
@@ -139,7 +155,7 @@ export class ArtefactStore implements vscode.Disposable {
             artefacts.map(async (artefact) => {
                 const address = parseArtefactUrl(artefact.file, artefact.trackableId, components);
                 for (const uri of await filesOf(address)) {
-                    const file = uri.toString();
+                    const file = uriKey(uri);
                     files.set(file, [...(files.get(file) ?? []), artefact]);
                 }
             })
@@ -157,7 +173,7 @@ export class ArtefactStore implements vscode.Disposable {
     }
 
     private textChanged({ document, contentChanges, reason }: vscode.TextDocumentChangeEvent): void {
-        const file = document.uri.toString();
+        const file = uriKey(document.uri);
         const artefacts = this.files.get(file);
         if (!artefacts) {
             return;

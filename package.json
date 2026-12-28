@@ -215,13 +215,19 @@
                 "command": "gropius.moveArtefactUp",
                 "title": "Move Artefact Up",
                 "category": "Gropius",
-                "enablement": "gropius.artefactAtCursor"
+                "enablement": "gropius.editableArtefactAtCursor"
             },
             {
                 "command": "gropius.moveArtefactDown",
                 "title": "Move Artefact Down",
                 "category": "Gropius",
-                "enablement": "gropius.artefactAtCursor"
+                "enablement": "gropius.editableArtefactAtCursor"
+            },
+            {
+                "command": "gropius.deleteArtefact",
+                "title": "Delete Artefact…",
+                "category": "Gropius",
+                "enablement": "gropius.editableArtefactInFile"
             },
             {
                 "command": "gropius.createArtefactTemplate",
@@ -249,13 +255,13 @@
                 "command": "gropius.moveArtefactUp",
                 "key": "ctrl+k alt+up",
                 "mac": "cmd+k alt+up",
-                "when": "editorTextFocus && gropius.artefactAtCursor"
+                "when": "editorTextFocus && gropius.editableArtefactAtCursor"
             },
             {
                 "command": "gropius.moveArtefactDown",
                 "key": "ctrl+k alt+down",
                 "mac": "cmd+k alt+down",
-                "when": "editorTextFocus && gropius.artefactAtCursor"
+                "when": "editorTextFocus && gropius.editableArtefactAtCursor"
             }
         ],
         "menus": {
@@ -267,8 +273,13 @@
                 },
                 {
                     "command": "gropius.showIssuesAtCursor",
-                    "when": "gropius.signedIn && gropius.artefactAtCursor",
+                    "when": "gropius.signedIn && gropius.artefactInFile",
                     "group": "gropius@2"
+                },
+                {
+                    "command": "gropius.deleteArtefact",
+                    "when": "gropius.signedIn && gropius.editableArtefactInFile",
+                    "group": "gropius@3"
                 }
             ],
             "explorer/context": [

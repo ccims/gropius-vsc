@@ -5,14 +5,14 @@ import { linesLabel, plural } from "./model";
 
 const contextDelay = 50;
 
-/** What depends on the active editor: the context key for menus and shortcuts, and the offer to store moved lines */
+/** What depends on the active editor: the context keys for menus and shortcuts, and the offer to store moved lines */
 export class ArtefactCursor implements vscode.Disposable {
     private readonly movedItem = vscode.window.createStatusBarItem(
         "gropius.movedArtefacts",
         vscode.StatusBarAlignment.Right
     );
     private readonly disposables: vscode.Disposable[];
-    private atCursor = false;
+    private readonly contextKeys = new Map<string, boolean>();
     private contextTimer: NodeJS.Timeout | undefined;
 
     constructor(private readonly store: ArtefactStore) {
@@ -37,7 +37,7 @@ export class ArtefactCursor implements vscode.Disposable {
         this.updateMovedItem();
     }
 
-    /** If an artefact is moved together with the cursor, the key must not change in between: shortcuts depend on it */
+    /** If an artefact is moved together with the cursor, the keys must not change in between: shortcuts depend on it */
     private scheduleContext(): void {
         clearTimeout(this.contextTimer);
         this.contextTimer = setTimeout(() => this.updateContext(), contextDelay);
@@ -45,11 +45,24 @@ export class ArtefactCursor implements vscode.Disposable {
 
     private updateContext(): void {
         const editor = vscode.window.activeTextEditor;
-        const atCursor =
-            editor !== undefined && this.store.atLine(editor.document.uri, editor.selection.active.line + 1).length > 0;
-        if (atCursor !== this.atCursor) {
-            this.atCursor = atCursor;
-            void vscode.commands.executeCommand("setContext", "gropius.artefactAtCursor", atCursor);
+        const inFile = editor ? this.store.at(editor.document.uri) : [];
+        const atCursor = editor ? this.store.atLine(editor.document.uri, editor.selection.active.line + 1) : [];
+        // the context menu opens before the extension knows that the click moved the cursor, so it uses those of the file
+        this.setContext("gropius.artefactInFile", inFile.length > 0);
+        this.setContext(
+            "gropius.editableArtefactInFile",
+            inFile.some(({ editable }) => editable)
+        );
+        this.setContext(
+            "gropius.editableArtefactAtCursor",
+            atCursor.some(({ editable }) => editable)
+        );
+    }
+
+    private setContext(key: string, value: boolean): void {
+        if (this.contextKeys.get(key) !== value) {
+            this.contextKeys.set(key, value);
+            void vscode.commands.executeCommand("setContext", key, value);
         }
     }
 

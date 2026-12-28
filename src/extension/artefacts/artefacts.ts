@@ -5,6 +5,7 @@ import { ArtefactStore } from "./artefactStore";
 import { createArtefact } from "./createArtefact";
 import { createArtefactTemplate } from "./createArtefactTemplate";
 import { ArtefactCursor } from "./cursor";
+import { deleteArtefact } from "./deleteArtefact";
 import { ArtefactDecorations } from "./decorations";
 import { showIssueCommand, storeLinesCommand } from "./hover";
 import { issuesOf } from "./lineMarks";
@@ -22,9 +23,9 @@ export function registerArtefacts(services: Services): void {
 
     const register = <Args extends unknown[]>(id: string, run: (...args: Args) => Promise<void>) =>
         vscode.commands.registerCommand(id, (...args: Args) => run(...args).catch(showError));
-    const move = async (by: 1 | -1) => {
+    const withEditor = async (run: (editor: vscode.TextEditor) => Promise<void>) => {
         if (vscode.window.activeTextEditor) {
-            await mover.move(vscode.window.activeTextEditor, by);
+            await run(vscode.window.activeTextEditor);
         }
     };
     context.subscriptions.push(
@@ -34,16 +35,12 @@ export function registerArtefacts(services: Services): void {
         new ArtefactCursor(store),
         register("gropius.showIssuesAtCursor", () => showIssuesAtCursor(services, store)),
         register("gropius.createArtefact", () => createArtefact(services, store, showError)),
-        register("gropius.moveArtefactUp", () => move(-1)),
-        register("gropius.moveArtefactDown", () => move(1)),
+        register("gropius.moveArtefactUp", () => withEditor((editor) => mover.move(editor, -1))),
+        register("gropius.moveArtefactDown", () => withEditor((editor) => mover.move(editor, 1))),
+        register("gropius.deleteArtefact", () => withEditor((editor) => deleteArtefact(store, editor))),
         register("gropius.createArtefactTemplate", () => createArtefactTemplate(services.api)),
         register(showIssueCommand, (issueId: string) => issues.showIssue(issueId)),
-        register(storeLinesCommand, async () => {
-            const document = vscode.window.activeTextEditor?.document;
-            if (document) {
-                await store.storeLines(store.moved(document));
-            }
-        })
+        register(storeLinesCommand, () => withEditor(({ document }) => store.storeLines(store.moved(document))))
     );
 }
 

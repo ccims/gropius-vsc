@@ -1,10 +1,10 @@
 import * as vscode from "vscode";
 import { ArtefactRecentIssuesDocument, ArtefactSearchIssuesDocument } from "../../gql/graphql";
+import { searchQuery } from "../searchQuery";
 import type { GropiusApi } from "../services";
 import { toArtefactIssue } from "./artefactLoader";
 import type { ArtefactIssue } from "./model";
 import { issueItem } from "./pickers";
-import { toSearchQuery } from "./searchQuery";
 
 const searchDelay = 250;
 
@@ -62,7 +62,7 @@ export async function searchIssue(
 }
 
 async function findIssues(api: GropiusApi, component: string, text: string): Promise<ArtefactIssue[]> {
-    const query = toSearchQuery(text);
+    const query = searchQuery(text);
     if (query) {
         const { searchIssues } = await api.query(ArtefactSearchIssuesDocument, { component, query });
         return searchIssues.filter(({ hasPermission }) => hasPermission).map(toArtefactIssue);
