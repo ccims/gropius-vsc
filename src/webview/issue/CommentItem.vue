@@ -125,8 +125,8 @@ async function remove(): Promise<void> {
 
 .framed {
     padding: 4px 8px 8px;
-    border: 1px solid var(--vscode-widget-border, var(--vscode-textSeparator-foreground));
-    border-radius: 4px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-large);
 }
 
 header {

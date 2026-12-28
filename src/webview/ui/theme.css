@@ -1,6 +1,34 @@
 @import "@vscode/codicons/dist/codicon.css";
 
-/* The look of the native controls of VS Code. Imported once by the main.ts of every webview. */
+/*
+ * The look of the native controls of VS Code, in its modern design. Imported once by the main.ts of every webview.
+ *
+ * VS Code passes its sizes on to webviews, older versions do not: they get the same design through the fallbacks.
+ * Components use the variables below instead of fixed radii and font sizes.
+ */
+
+:root {
+    /* controls, rows of lists */
+    --radius-small: var(--vscode-cornerRadius-small, 4px);
+    /* icon buttons, items of popovers */
+    --radius-medium: var(--vscode-cornerRadius-medium, 6px);
+    /* popovers, cards */
+    --radius-large: var(--vscode-cornerRadius-large, 8px);
+    --radius-circle: var(--vscode-cornerRadius-circle, 9999px);
+    --font-size-label: var(--vscode-fontSize-label1, 12px);
+    --font-size-small: var(--vscode-fontSize-label2, 11px);
+    --surface-border: var(
+        --vscode-surface-border,
+        var(--vscode-widget-border, var(--vscode-contrastBorder, transparent))
+    );
+    /* not passed on by VS Code; the color widget.shadow is transparent in its current themes */
+    --shadow: 0 0 12px rgb(0 0 0 / 14%);
+    --chevron: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="%23606060" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>');
+}
+
+body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light)) {
+    --chevron: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="%23bfbfbf" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>');
+}
 
 *,
 *::before,
@@ -48,11 +76,13 @@ button {
     justify-content: center;
     gap: 4px;
     min-height: 26px;
-    padding: 2px 11px;
+    padding: 4px 8px;
     border: 1px solid var(--vscode-button-border, transparent);
-    border-radius: 2px;
+    border-radius: var(--radius-small);
     background: var(--vscode-button-background);
     color: var(--vscode-button-foreground);
+    font-size: var(--font-size-label);
+    line-height: 16px;
     cursor: pointer;
 }
 
@@ -65,6 +95,7 @@ button:focus-visible {
 }
 
 button.secondary {
+    border-color: var(--vscode-button-secondaryBorder, var(--vscode-button-border, transparent));
     background: var(--vscode-button-secondaryBackground);
     color: var(--vscode-button-secondaryForeground);
 }
@@ -80,6 +111,8 @@ button.plain {
     border: 0;
     background: none;
     color: inherit;
+    font-size: inherit;
+    line-height: inherit;
     text-align: start;
 }
 
@@ -103,14 +136,17 @@ select {
     min-height: 26px;
     padding: 3px 6px;
     border: 1px solid var(--vscode-input-border, transparent);
-    border-radius: 2px;
+    border-radius: var(--radius-small);
     background: var(--vscode-input-background);
     color: var(--vscode-input-foreground);
 }
 
 select {
+    appearance: none;
+    padding-inline-end: 22px;
     border-color: var(--vscode-dropdown-border, transparent);
-    background: var(--vscode-dropdown-background);
+    background: var(--chevron) right 3px center no-repeat var(--vscode-dropdown-background);
+    text-overflow: ellipsis;
     color: var(--vscode-dropdown-foreground);
 }
 

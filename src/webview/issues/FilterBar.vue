@@ -142,7 +142,7 @@ const options = localSearch(
     justify-content: center;
     width: 22px;
     height: 22px;
-    border-radius: 5px;
+    border-radius: var(--radius-medium);
     color: var(--vscode-icon-foreground);
 }
 
@@ -175,7 +175,7 @@ const options = localSearch(
 .kind {
     flex: none;
     margin-inline-start: auto;
-    font-size: 0.9em;
+    font-size: var(--font-size-label);
     opacity: 0.7;
 }
 
@@ -192,10 +192,10 @@ const options = localSearch(
     max-width: 100%;
     padding: 0 2px 0 6px;
     border: 1px solid var(--vscode-inputOption-activeBorder);
-    border-radius: 3px;
+    border-radius: var(--radius-small);
     background: var(--vscode-inputOption-activeBackground);
     color: var(--vscode-inputOption-activeForeground);
-    font-size: 0.92em;
+    font-size: var(--font-size-label);
     line-height: 18px;
 }
 

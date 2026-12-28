@@ -41,7 +41,8 @@ const users = computed(() => [...new Map(props.issue.assignments.nodes.map(({ us
     display: flex;
     align-items: flex-start;
     gap: 4px;
-    padding: 4px 8px 4px 5px;
+    padding: 4px;
+    border-radius: var(--radius-small);
     cursor: pointer;
 }
 
@@ -87,7 +88,7 @@ const users = computed(() => [...new Map(props.issue.assignments.nodes.map(({ us
 
 /* also readable on the background of the selection */
 .secondary-text {
-    font-size: 0.92em;
+    font-size: var(--font-size-label);
     opacity: 0.8;
 }
 

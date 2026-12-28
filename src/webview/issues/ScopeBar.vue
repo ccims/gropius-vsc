@@ -75,7 +75,7 @@ function selectVersion({ id, name }: ComponentOption): void {
     min-width: 0;
     height: 22px;
     padding: 0 2px 0 4px;
-    border-radius: 3px;
+    border-radius: var(--radius-small);
 }
 
 .part:hover:not(:disabled) {
@@ -100,10 +100,10 @@ function selectVersion({ id, name }: ComponentOption): void {
     min-width: 18px;
     margin-inline-start: auto;
     padding: 0 5px;
-    border-radius: 9px;
+    border-radius: var(--radius-circle);
     background: var(--vscode-badge-background);
     color: var(--vscode-badge-foreground);
-    font-size: 11px;
+    font-size: var(--font-size-small);
     line-height: 18px;
     text-align: center;
 }

@@ -35,9 +35,9 @@ const title = computed(() => [props.label.name, props.label.description].filter(
     max-width: 100%;
     padding: 0 6px;
     border: 1px solid color-mix(in srgb, var(--label-color) 65%, transparent);
-    border-radius: 9px;
+    border-radius: var(--radius-circle);
     background: color-mix(in srgb, var(--label-color) 22%, transparent);
-    font-size: 0.85em;
+    font-size: var(--font-size-small);
     line-height: 16px;
 }
 

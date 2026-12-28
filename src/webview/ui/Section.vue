@@ -33,20 +33,14 @@ header {
     justify-content: start;
     min-width: 0;
     height: 24px;
-    padding-inline-start: 2px;
+    padding-inline-start: 4px;
+    font-size: var(--font-size-label);
     font-weight: 600;
 }
 
 .count {
-    min-width: 18px;
-    padding: 0 5px;
-    border-radius: 9px;
-    background: var(--vscode-badge-background);
-    color: var(--vscode-badge-foreground);
-    font-size: 11px;
+    color: var(--vscode-descriptionForeground);
     font-weight: normal;
-    line-height: 18px;
-    text-align: center;
 }
 
 .actions {
@@ -55,6 +49,6 @@ header {
 }
 
 .content {
-    padding: 2px 8px 8px 20px;
+    padding: 2px 8px 8px 24px;
 }
 </style>

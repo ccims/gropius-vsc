@@ -38,6 +38,6 @@ const title = computed(() =>
     flex: 1 2 0;
     /* also readable on the selected item of a list */
     opacity: 0.7;
-    font-size: 0.9em;
+    font-size: var(--font-size-label);
 }
 </style>

@@ -108,7 +108,7 @@ function openLink(event: MouseEvent): void {
 
 .markdown :deep(:is(code, kbd)) {
     padding: 1px 3px;
-    border-radius: 3px;
+    border-radius: var(--radius-small);
     background: var(--vscode-textCodeBlock-background);
     color: var(--vscode-textPreformat-foreground);
 }
@@ -116,7 +116,7 @@ function openLink(event: MouseEvent): void {
 .markdown :deep(pre) {
     overflow-x: auto;
     padding: 8px;
-    border-radius: 3px;
+    border-radius: var(--radius-medium);
     background: var(--vscode-textCodeBlock-background);
     overflow-wrap: normal;
 }

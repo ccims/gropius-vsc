@@ -62,9 +62,10 @@ function toggleType(name: string) {
     flex-wrap: wrap;
     gap: 2px;
     padding: 3px;
-    border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
-    border-radius: 5px;
+    border: 1px solid var(--vscode-editorWidget-border, var(--surface-border));
+    border-radius: var(--radius-large);
     background: var(--vscode-editorWidget-background);
+    box-shadow: var(--shadow);
 }
 
 .separator {
