@@ -2,11 +2,15 @@
 
 Shows the issues of your [Gropius](https://ccims.github.io/gropius/) components next to the code. A file in the repository says which folder belongs to which component; the extension does the rest:
 
+![The issues of a component next to the graph of the workspace](docs/images/overview.png)
+
 - **Components**: the components and versions of the workspace, each with its issues.
 - **Issues**: search, filter and sort the issues of a component or of one of its versions, and create new ones.
-- **Issue Details**: read and edit an issue: title, description, type, state, priority, labels, assignments, relations, affected components and comments.
-- **Artefacts**: link an issue to lines of a file. The lines are marked in the editor and lead back to the issue.
+- **Issue Details**: read and edit an issue: title, description, type, state, priority, labels, assignments, custom fields, relations, affected components, artefacts and comments, with images and history.
+- **Artefacts**: link an issue to lines of a file. The lines are marked in the editor and lead back to the issue. Select lines and choose _Gropius: Create Artefact from Selection…_ in the context menu.
 - **Graphs**: how the components of the workspace depend on each other and where their issues are, or everything related to one issue.
+
+![Lines of a file that are linked to an issue](docs/images/artefact.png)
 
 ## Set up
 
@@ -84,7 +88,10 @@ rootFolders:
 
 ## Troubleshooting
 
-- **The browser cannot open `127.0.0.1:47811` after the login**: the extension receives the answer there, so no other program may use the port, and the browser has to run on the same computer as the extension. In a remote window, forward the port 47811.
+- **The browser cannot open `127.0.0.1:47811` after the login**: the browser runs on another computer than the extension (remote window), or another program uses the port. Copy the address the browser ended at, choose _paste the address_ in the notification of the sign-in and insert it there.
+- **You have to sign in again after a break**: the server ends a session that is not used for some time (by default two hours). It does not take long while you are still logged in to Gropius in the browser.
+- **You want to sign in as somebody else**: sign out in VS Code _and_ in the browser.
+- **Marked lines do not follow after you saved a file**: the lines of an artefact are the same for everybody, so they are only stored when you choose _artefacts moved_ in the status bar.
 - **Something else fails**: the output channel _Gropius_ (_View → Output_) contains the details.
 
 ## Development

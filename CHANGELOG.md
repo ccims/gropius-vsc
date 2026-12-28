@@ -9,3 +9,4 @@ The first version that is meant for daily use. It replaces the prototype and wor
 - Issues can be searched, filtered, sorted and created, and edited with comments, labels, assignments, relations and affected components.
 - Artefacts store the path relative to the component, so they are found on every computer.
 - Graphs of the workspace and of a single issue.
+- The views have their own place in the activity bar instead of the explorer, and all commands begin with `gropius.`.
