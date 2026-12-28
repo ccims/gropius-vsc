@@ -49,7 +49,7 @@ describe("TemplatedFieldInput", () => {
         expect(lastValue(choice)).toBe("major");
 
         const boolean = mountField({ type: "boolean" });
-        await boolean.find("select").setValue(false);
+        await boolean.find("select").setValue("false");
         expect(lastValue(boolean)).toBe(false);
     });
 

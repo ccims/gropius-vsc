@@ -1,7 +1,12 @@
 <template>
-    <select v-if="input.kind === 'choice' || input.kind === 'boolean'" v-model="value" :required="input.required">
-        <option :value="null">{{ input.required ? "Choose…" : "None" }}</option>
-        <option v-for="option in options" :key="option.text" :value="option.value">{{ option.text }}</option>
+    <select
+        v-if="input.kind === 'choice' || input.kind === 'boolean'"
+        :value="value == null ? '' : String(value)"
+        :required="input.required"
+        @change="value = chosen(($event.target as HTMLSelectElement).value)"
+    >
+        <option value="">{{ input.required ? "Choose…" : "None" }}</option>
+        <option v-for="option in options" :key="option.value" :value="option.value">{{ option.text }}</option>
     </select>
     <textarea
         v-else-if="input.kind === 'json'"
@@ -12,7 +17,7 @@
         :value="json"
         :aria-invalid="value === undefined"
         :required="input.required"
-        @input="value = parsed(($event.target as HTMLTextAreaElement).value)"
+        @input="value = parsed($event.target as HTMLTextAreaElement)"
     ></textarea>
     <input
         v-else
@@ -40,8 +45,8 @@ const input = computed(() => fieldInput(props.schema));
 const options = computed(() =>
     input.value.kind === "boolean"
         ? [
-              { value: true, text: "Yes" },
-              { value: false, text: "No" }
+              { value: "true", text: "Yes" },
+              { value: "false", text: "No" }
           ]
         : input.value.options.map((option) => ({ value: option, text: option }))
 );
@@ -57,10 +62,20 @@ const localTime = computed(() => {
     return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 });
 
-function parsed(text: string): unknown {
+function chosen(option: string): unknown {
+    if (option === "") {
+        return null;
+    }
+    return input.value.kind === "boolean" ? option === "true" : option;
+}
+
+function parsed(element: HTMLTextAreaElement): unknown {
+    // a form around it is not submitted then
+    element.setCustomValidity("");
     try {
-        return text.trim() ? JSON.parse(text) : null;
+        return element.value.trim() ? JSON.parse(element.value) : null;
     } catch {
+        element.setCustomValidity("This is not valid JSON");
         return undefined;
     }
 }
