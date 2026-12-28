@@ -24,6 +24,8 @@ export interface IssueListApi {
 
 export interface IssueListEvents {
     shown: Shown;
+    /** The user asked for the issues of a component, so they are shown instead of an open form */
+    showList: null;
     /** The user wants to create an issue */
     newIssue: IssueScope;
 }

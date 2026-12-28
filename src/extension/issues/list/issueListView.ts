@@ -26,6 +26,7 @@ export class IssueListView implements vscode.WebviewViewProvider, vscode.Disposa
         const changed = new Coalesced(() => this.connection?.send("issueChanged", { issueId: undefined }));
         this.subscriptions = [
             scope.onDidChange(sendShown),
+            issues.onDidChangeScope((requested) => requested && this.connection?.send("showList", null)),
             issues.onDidChangeCurrentIssue(sendShown),
             changed,
             issues.onDidChangeIssue(() => changed.request()),

@@ -185,9 +185,11 @@ describe("a new issue", () => {
         expect([isShown("form"), isShown(".view")]).toEqual([true, false]);
 
         const scope = { componentId: "bank", componentName: "Bank" };
-        await send({ kind: "event", name: "shown", value: { ...shown, currentIssueId: "1" } });
-        expect(isShown("form")).toBe(true);
+        // the active editor changed
         await send({ kind: "event", name: "shown", value: { ...shown, scope } });
+        expect(isShown("form")).toBe(true);
+        // the user asked for the issues
+        await send({ kind: "event", name: "showList", value: null });
         expect(isShown("form")).toBe(false);
         await send(newIssue);
         expect(wrapper.find<HTMLInputElement>("form input[type=text]").element.value).toBe("Crash");

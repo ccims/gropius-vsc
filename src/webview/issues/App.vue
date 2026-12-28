@@ -84,10 +84,6 @@ function show(shown: Shown): void {
         saved.filter = generalOptions(saved.filter);
         search.value = "";
     }
-    if (scope.value && JSON.stringify(shown.scope) !== JSON.stringify(scope.value)) {
-        // the user wants to see other issues
-        saved.isDraftHidden = true;
-    }
     scope.value = shown.scope;
     currentIssueId.value = shown.currentIssueId;
     isLoaded.value = true;
@@ -138,6 +134,7 @@ function showAllVersions(): void {
 watch(generation, () => list.value?.scrollToTop());
 
 client.on("shown", show);
+client.on("showList", () => (saved.isDraftHidden = true));
 client.on("newIssue", startDraft);
 client.on("issueChanged", () => void reload());
 
