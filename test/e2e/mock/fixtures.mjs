@@ -1,7 +1,7 @@
 /** The data of the mock: a small web shop */
 
 export const account = { username: "alice", password: "alice-password" };
-export const clientId = "gropius-vscode";
+export const clientId = "gropius-native-client";
 
 /** Names the entities the scenarios refer to. The ids in `test/e2e/workspace` are those of the shop and its frontend. */
 export function createFixtures() {

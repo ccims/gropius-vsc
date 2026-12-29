@@ -4,6 +4,9 @@ import { json, readBody } from "./answers.mjs";
 
 /** @typedef {import("./answers.mjs").Answer} Answer */
 
+/** The addresses of programs on the computer of the user, with any port */
+const redirectUris = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+\/callback$/;
+
 /** The login service: the endpoints of OAuth and the pages the user sees */
 export function createLogin() {
     /** What was asked for by `/auth/oauth/authorize`, by the code that was given out */
@@ -62,30 +65,42 @@ export function createLogin() {
             : { ...page(loginForm), status: 401 };
     };
 
+    /** @returns {Answer | undefined} the refusal of an authorize request */
+    const checkRequest = (parameters) => {
+        if (parameters.get("client_id") !== clientId) {
+            return refuse("invalid_client");
+        }
+        const valid =
+            redirectUris.test(parameters.get("redirect_uri") ?? "") &&
+            parameters.get("response_type") === "code" &&
+            parameters.get("code_challenge_method") === "S256" &&
+            parameters.get("scope") === "backend";
+        return valid ? undefined : refuse("invalid_request");
+    };
+
     /** @type {Record<string, (request: import("node:http").IncomingMessage, url: URL) => Promise<Answer>>} */
     const routes = {
         "GET /auth/api/login/strategy": async () => json([]),
-        "GET /auth/oauth/authorize": async (request, url) => {
-            const { searchParams } = url;
-            const redirectUri = searchParams.get("redirect_uri");
-            if (searchParams.get("client_id") !== clientId) {
-                return refuse("invalid_client");
+        "GET /auth/oauth/authorize": async (request, { search, searchParams }) =>
+            checkRequest(searchParams) ?? redirect(`/auth/flow/${isLoggedIn(request) ? "prompt" : "login"}${search}`),
+        // the user is asked each time
+        "GET /auth/flow/prompt": async () => page(consentForm),
+        "POST /auth/flow/prompt": async (request, { searchParams }) => {
+            const refusal = isLoggedIn(request) ? checkRequest(searchParams) : refuse("invalid_request");
+            if (refusal) {
+                return refusal;
             }
-            if (
-                redirectUri !== `http://${request.headers.host}/auth/flow/vscode` ||
-                searchParams.get("response_type") !== "code" ||
-                searchParams.get("code_challenge_method") !== "S256" ||
-                searchParams.get("scope") !== "backend"
-            ) {
-                return refuse("invalid_request");
+            const form = new URLSearchParams(await readBody(request));
+            const answer = new URLSearchParams({ state: searchParams.get("state") ?? "" });
+            if (form.get("decision") === "approve") {
+                const code = randomUUID();
+                codes.set(code, searchParams);
+                answer.set("code", code);
+            } else {
+                answer.set("error", "access_denied");
+                answer.set("error_description", "The user did not grant permission.");
             }
-            if (!isLoggedIn(request)) {
-                return redirect(`/auth/flow/login${url.search}`);
-            }
-            const code = randomUUID();
-            codes.set(code, searchParams);
-            const answer = new URLSearchParams({ code, state: searchParams.get("state") ?? "" });
-            return redirect(`${redirectUri}?${answer}`);
+            return redirect(`${searchParams.get("redirect_uri")}?${answer}`);
         },
         "POST /auth/oauth/token": async (request) => {
             const form = new URLSearchParams(await readBody(request));
@@ -120,13 +135,6 @@ export function createLogin() {
             return answer.status === 303
                 ? { ...answer, headers: { ...answer.headers, location: `/auth/oauth/authorize${url.search}` } }
                 : answer;
-        },
-        // sends the browser on to the address in the state, like the page of the login service
-        "GET /auth/flow/vscode": async (_request, { searchParams }) => {
-            const { target } = JSON.parse(Buffer.from(searchParams.get("state") ?? "", "base64url").toString());
-            const address = new URL(target);
-            searchParams.forEach((value, name) => address.searchParams.set(name, value));
-            return redirect(address.href);
         },
         "GET /auth/flow/device": async (request, { searchParams }) => {
             if (!isLoggedIn(request)) {
@@ -173,13 +181,19 @@ const loginForm = `<form method="post">
     <button>Login</button>
 </form>`;
 
+const consentForm = `<form method="post">
+    <p>A program on this computer wants to use Gropius with your account</p>
+    <button name="decision" value="approve">Allow</button>
+    <button name="decision" value="reject">Reject</button>
+</form>`;
+
 const codeForm = `<form>
     <input name="user_code" aria-label="Code the program shows" />
     <button>Continue</button>
 </form>`;
 
 const confirmForm = (userCode) => `<form method="post">
-    <p>Sign in to Gropius for VS Code? It has to show this code: ${userCode}</p>
+    <p>Sign in to a program on another computer? It has to show this code: ${userCode}</p>
     <input name="user_code" type="hidden" value="${userCode}" />
     <button name="decision" value="approve">Sign In</button>
     <button name="decision" value="reject">Reject</button>

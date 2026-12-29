@@ -10,6 +10,8 @@
         "noFallthroughCasesInSwitch": true,
         "skipLibCheck": true,
         "resolveJsonModule": true,
+        // the unit tests use the mock server of the end-to-end tests
+        "allowJs": true,
         "verbatimModuleSyntax": true,
         "types": ["node", "vscode"],
         "noEmit": true

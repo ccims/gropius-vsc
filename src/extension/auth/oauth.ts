@@ -1,9 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { isObject, readJson, request } from "../api/http";
 
-/** Built into the login service, see its `auth-client.service.ts` */
-const CLIENT_ID = "gropius-vscode";
+/** Built into the login service for all programs on the computer of the user, see its `auth-client.service.ts` */
+const CLIENT_ID = "gropius-native-client";
 const SCOPE = "backend";
+/** Only to ask the login service whether it accepts the client; no browser ever gets there */
+const UNUSED_REDIRECT_URI = "http://127.0.0.1:1/callback";
 
 /** The login service refused the request; trying the same again does not help */
 export class OAuthError extends Error {
@@ -25,8 +27,9 @@ export interface Tokens {
 
 /** One attempt to sign in with the browser */
 export interface AuthorizationRequest {
-    state: string;
+    redirectUri: string;
     codeVerifier: string;
+    /** The page to open in the browser */
     url: string;
 }
 
@@ -39,21 +42,19 @@ export interface DeviceRequest {
     intervalMs: number;
 }
 
-/** @param returnAddress where the page of the login service sends the browser, it reads it from the state */
-export function createAuthorizationRequest(url: string, returnAddress: string): AuthorizationRequest {
-    const content = { nonce: randomBytes(24).toString("base64url"), target: returnAddress };
-    const state = Buffer.from(JSON.stringify(content)).toString("base64url");
+/** @param redirectUri where the login service sends the browser, together with the state */
+export function createAuthorizationRequest(url: string, redirectUri: string, state: string): AuthorizationRequest {
     const codeVerifier = randomBytes(48).toString("base64url");
     const parameters = new URLSearchParams({
         client_id: CLIENT_ID,
         response_type: "code",
         scope: SCOPE,
-        redirect_uri: redirectUri(url),
+        redirect_uri: redirectUri,
         state,
         code_challenge_method: "S256",
         code_challenge: createHash("sha256").update(codeVerifier).digest("base64url")
     });
-    return { state, codeVerifier, url: `${url}/auth/oauth/authorize?${parameters}` };
+    return { redirectUri, codeVerifier, url: `${url}/auth/oauth/authorize?${parameters}` };
 }
 
 /** @returns the address the server really has, for example with https after a redirect */
@@ -69,33 +70,45 @@ export async function checkServer(url: string): Promise<string> {
     return address;
 }
 
-/** Checks if the login service accepts this extension. Otherwise the user would only see its answer as JSON in the browser. */
+/**
+ * Checks if the login service accepts this extension and has this address. Otherwise the user would only see its answer
+ * as JSON in the browser, or a login page that cannot go on.
+ */
 export async function checkClient(url: string): Promise<void> {
-    const response = await request(createAuthorizationRequest(url, "").url, { redirect: "manual" });
-    if (response.status < 400) {
-        return;
+    const response = await request(createAuthorizationRequest(url, UNUSED_REDIRECT_URI, "check").url, {
+        redirect: "manual"
+    });
+    if (response.status >= 400) {
+        const error = await refusal(response);
+        throw error instanceof OAuthError && error.code === "invalid_client"
+            ? new Error(`The Gropius server at ${url} is too old for this extension. An administrator has to update it`)
+            : error;
     }
-    const error = await refusal(response);
-    if (!(error instanceof OAuthError)) {
-        throw error;
+    const address = loginPageServer(response.headers.get("location"), url);
+    if (address !== undefined && address !== url) {
+        throw new Error(`The Gropius server at ${url} has another address: ${address}. Use that one`);
     }
-    if (error.code === "invalid_client") {
-        throw new Error(
-            `The Gropius server at ${url} is too old for this extension. An administrator has to update it`
-        );
-    }
-    // the only other thing that depends on the server is the address in the request
-    throw new Error(
-        `The Gropius server does not know ${url} as its address (${error.message}). Use the one its pages have in the browser`
-    );
 }
 
-export function exchangeCode(url: string, code: string, codeVerifier: string): Promise<Tokens> {
+/** @returns the configured address of the server, which the login service uses for the way to its login page */
+function loginPageServer(location: string | null, url: string): string | undefined {
+    if (location === null || !URL.canParse(location, url)) {
+        return undefined;
+    }
+    const { origin, pathname } = new URL(location, url);
+    return /^(.*)\/auth\/flow\/login$/.exec(origin + pathname)?.[1];
+}
+
+export function exchangeCode(
+    url: string,
+    code: string,
+    { redirectUri, codeVerifier }: AuthorizationRequest
+): Promise<Tokens> {
     return requestTokens(url, {
         grant_type: "authorization_code",
         code,
         code_verifier: codeVerifier,
-        redirect_uri: redirectUri(url)
+        redirect_uri: redirectUri
     });
 }
 
@@ -126,10 +139,6 @@ export async function requestDeviceCode(url: string): Promise<DeviceRequest> {
 /** @throws {OAuthError} with the code `authorization_pending` until the user decided */
 export function exchangeDeviceCode(url: string, deviceCode: string): Promise<Tokens> {
     return requestTokens(url, { grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: deviceCode });
-}
-
-function redirectUri(url: string): string {
-    return `${url}/auth/flow/vscode`;
 }
 
 async function requestTokens(url: string, parameters: Record<string, string>): Promise<Tokens> {

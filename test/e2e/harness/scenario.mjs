@@ -22,7 +22,6 @@ const timeout = 120_000;
  * @property {string} name
  * @property {"mock" | "real"} [only]
  * @property {Record<string, unknown>} [settings] settings of VS Code, instead of the address of the server
- * @property {string} [host] the name the browser uses for the server of VS Code
  * @property {(context: Context) => Promise<void>} run
  */
 
@@ -53,7 +52,7 @@ let session;
  * @param {string} output folder for screenshots and logs
  * @returns {Promise<unknown>} the error, undefined if the scenario passed
  */
-export async function runScenario(browser, { name, settings, host = "127.0.0.1", run }, folder, output) {
+export async function runScenario(browser, { name, settings, run }, folder, output) {
     const cleanUp = [];
     const file = name.replace(/\W+/g, "-");
     let window;
@@ -76,7 +75,7 @@ export async function runScenario(browser, { name, settings, host = "127.0.0.1",
         const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, storageState: session });
         cleanUp.push(() => context.close());
         window = new VscodeWindow(context, await context.newPage(), output);
-        await window.open(vscode.url.replace("127.0.0.1", host), workspace);
+        await window.open(vscode.url, workspace);
         const user = realServer ? realServer.account : account;
         const signInOnce = async () => {
             await signIn(window, user);

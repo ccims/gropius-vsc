@@ -2,23 +2,23 @@
 
 The extension runs in the extension host of VS Code (`src/extension`, Node) and shows three webviews (`src/webview`, Vue). Both share the types in `src/shared` and the GraphQL types generated into `src/gql`.
 
-| Folder                             | Content                                                                                                                                                                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/extension/services.ts`        | The interfaces the parts of the extension know of each other; `extension.ts` connects them                                                                                                                                                               |
-| `src/extension/auth`               | Sign-in with the client `gropius-vscode` of the login service: the authorization code flow (PKCE) if the browser can return to VS Code, otherwise the device flow; session per server in an encrypted file all windows share (key in the secret storage) |
-| `src/extension/api`                | GraphQL client                                                                                                                                                                                                                                           |
-| `src/extension/mapping`            | `.gropius.yaml`: which folder belongs to which component; the _Components_ tree                                                                                                                                                                          |
-| `src/extension/artefacts`          | Artefacts in the editor, portable artefact addresses                                                                                                                                                                                                     |
-| `src/extension/issues`             | The extension side of the issue list and the issue details, `navigation.ts` connects them                                                                                                                                                                |
-| `src/extension/graph`              | Loads and opens the graphs                                                                                                                                                                                                                               |
-| `src/webview/ui`                   | Components shared by the webviews                                                                                                                                                                                                                        |
-| `src/webview/{issues,issue,graph}` | One bundle each                                                                                                                                                                                                                                          |
-| `src/graphql`                      | All queries, checked against `schema.graphql` when the types are generated                                                                                                                                                                               |
+| Folder                             | Content                                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/extension/services.ts`        | The interfaces the parts of the extension know of each other; `extension.ts` connects them                                                                                           |
+| `src/extension/auth`               | Sign-in with the client `gropius-native-client` of the login service, see [Sign-in](#sign-in); session per server in an encrypted file all windows share (key in the secret storage) |
+| `src/extension/api`                | GraphQL client                                                                                                                                                                       |
+| `src/extension/mapping`            | `.gropius.yaml`: which folder belongs to which component; the _Components_ tree                                                                                                      |
+| `src/extension/artefacts`          | Artefacts in the editor, portable artefact addresses                                                                                                                                 |
+| `src/extension/issues`             | The extension side of the issue list and the issue details, `navigation.ts` connects them                                                                                            |
+| `src/extension/graph`              | Loads and opens the graphs                                                                                                                                                           |
+| `src/webview/ui`                   | Components shared by the webviews                                                                                                                                                    |
+| `src/webview/{issues,issue,graph}` | One bundle each                                                                                                                                                                      |
+| `src/graphql`                      | All queries, checked against `schema.graphql` when the types are generated                                                                                                           |
 
 ## Rules
 
 - **Credentials are only entered on the login page of the Gropius server, in the external browser.** The extension never asks for a password or a personal token, and never shows the login in a webview, an iframe or the Simple Browser. The only thing a user types is the short code of the device flow, and that on the page of Gropius: VS Code shows it, never the other way round.
-- **The extension host and the browser can be different computers.** Nothing may rely on `localhost`, ports or files being the same for both; links go through `openUrl`, addresses that lead back to VS Code through `asExternalUri`.
+- **The extension host and the browser can be different computers.** Nothing may rely on `localhost`, ports or files being the same for both; links go through `openUrl`, addresses that lead back to the extension through `asExternalUri`.
 - **Queries** only exist in `src/graphql/*.graphql`; one file per part. `npm run codegen` generates the documents and types. Follow connections to their end (or offer to load more) instead of taking the first 100.
 - **Webviews never talk to the server.** They call the extension through `src/shared/rpc.ts`: each view has an interface in `src/shared/<view>Api.ts`, a class of the extension implements it, the webview calls it through `connect()`. A failed call is rejected with a message that can be shown to the user.
 - **After a change of an issue**, the extension calls `issues.issueChanged({ issueId })`, with `part: "comments"` if only comments changed; everything that shows it loads it again. Several changes shortly after each other are one reload (`Coalesced`).
@@ -29,6 +29,15 @@ The extension runs in the extension host of VS Code (`src/extension`, Node) and 
 - **Markdown** is only rendered by the `Markdown` component, which sanitises it. `v-html` is forbidden everywhere else.
 - **Look**: the modern design of VS Code, there is no variant for the old one. Only the colours, fonts and sizes of the theme (`--vscode-*`); radii and font sizes come from the variables at the top of `theme.css`. Little permanent text, explanations are tooltips. Everything works with the keyboard and at a width of 250 px.
 - `any` is forbidden, dates are ISO strings, ids are strings.
+
+## Sign-in
+
+The login service knows nothing about VS Code. The extension uses its client for all native apps, without a secret and with PKCE, and the way back is a matter of the extension alone:
+
+- **VS Code on the desktop** uses the authorization code flow with a loopback redirect (RFC 8252). `LoopbackServer` listens on a free port of `127.0.0.1` while the attempt runs, and only accepts `GET /callback` with the state of the attempt. The extension may run on a remote computer; then VS Code forwards the port, and `asExternalUri` tells the address for the browser. The login service allows `http://` with `127.0.0.1`, `localhost` or `[::1]`, any port and the path `/callback`, nothing else.
+- **VS Code in the browser**, and every window whose port has no such address, uses the device flow (RFC 8628): the user enters a code on the page of Gropius. In the other flow, _use a code instead_ changes to it.
+
+Before both, `checkClient` asks the login service if it knows the client, and compares the address of its login page with the configured one. A sign-in at another address of the same server would get lost, because the cookies of the browser belong to only one of them.
 
 ## Components of `src/webview/ui`
 

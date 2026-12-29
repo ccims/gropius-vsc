@@ -4,7 +4,8 @@ import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
 
-const CLIENT_ID = "gropius-vscode";
+const CLIENT_ID = "gropius-native-client";
+const REDIRECT_URI = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+\/callback$/;
 
 /** The parts of the login service and the backend the sign-in needs, with their rules for refresh tokens */
 export class FakeGropius {
@@ -15,7 +16,8 @@ export class FakeGropius {
         response.end(JSON.stringify(body));
     });
     readonly requests: string[] = [];
-    readonly codes = new Map<string, string>();
+    /** The parameters of the authorize requests by the code that was given out */
+    private readonly codes = new Map<string, URLSearchParams>();
     /** The only valid refresh token of each session; undefined after a token was used twice */
     private readonly sessions = new Map<string, string | undefined>();
     readonly accessTokens = new Set<string>();
@@ -48,14 +50,10 @@ export class FakeGropius {
         [...this.sessions.keys()].forEach((id) => this.sessions.set(id, undefined));
     }
 
-    /** What the browser does: @returns the address the page of the login service sends it to */
+    /** What the browser of a user does who is logged in and agrees. @returns the address it is sent to at the end */
     async browse(url: string): Promise<URL> {
-        const response = await fetch(url, { redirect: "manual" });
-        const { searchParams } = new URL(response.headers.get("location")!);
-        const { target } = JSON.parse(Buffer.from(searchParams.get("state")!, "base64url").toString());
-        const address = new URL(target);
-        searchParams.forEach((value, name) => address.searchParams.set(name, value));
-        return address;
+        const response = await fetch(url, { redirect: "manual", headers: { Cookie: "session" } });
+        return new URL(response.headers.get("location")!);
     }
 
     private async answer(request: IncomingMessage): Promise<{ status: number; body?: unknown; location?: string }> {
@@ -69,7 +67,7 @@ export class FakeGropius {
             case "/auth/api/login/strategy":
                 return { status: 200, body: [{ typeName: "userpass" }] };
             case "/auth/oauth/authorize":
-                return this.authorize(url.searchParams);
+                return this.authorize(url.searchParams, request.headers.cookie !== undefined);
             case "/auth/oauth/device_authorization":
                 return {
                     status: 200,
@@ -89,25 +87,34 @@ export class FakeGropius {
         }
     }
 
-    private authorize(parameters: URLSearchParams) {
+    private authorize(parameters: URLSearchParams, isLoggedIn: boolean) {
         if (parameters.get("client_id") !== CLIENT_ID || !this.knowsClient) {
             return refuse("invalid_client", "Client unknown or unauthorized");
         }
-        const redirect = `${this.url}/auth/flow/vscode`;
-        if (parameters.get("redirect_uri") !== redirect) {
+        const redirectUri = parameters.get("redirect_uri") ?? "";
+        if (!REDIRECT_URI.test(redirectUri)) {
             return refuse("invalid_request", "Redirect URL not allowed");
         }
+        if (!isLoggedIn) {
+            return { status: 302, location: `${this.url}/auth/flow/login` };
+        }
         const code = randomUUID();
-        this.codes.set(code, parameters.get("code_challenge") ?? "");
-        const result = new URLSearchParams({ code, state: parameters.get("state") ?? "" });
-        return { status: 302, location: `${redirect}?${result}` };
+        this.codes.set(code, parameters);
+        return {
+            status: 302,
+            location: `${redirectUri}?${new URLSearchParams({ code, state: parameters.get("state") ?? "" })}`
+        };
     }
 
     private token(parameters: URLSearchParams) {
         if (parameters.get("grant_type") === "authorization_code") {
             const challenge = createHash("sha256").update(parameters.get("code_verifier") ?? "");
             const code = parameters.get("code") ?? "";
-            if (this.codes.get(code) !== challenge.digest("base64url")) {
+            const request = this.codes.get(code);
+            if (
+                request?.get("code_challenge") !== challenge.digest("base64url") ||
+                request.get("redirect_uri") !== parameters.get("redirect_uri")
+            ) {
                 return refuse("invalid_grant", "Given code was invalid or expired");
             }
             this.codes.delete(code);

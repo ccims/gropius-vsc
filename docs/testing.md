@@ -22,7 +22,7 @@ The first run downloads VS Code to `.vscode-test`. This only works on Linux x64.
 
 ### The mock server
 
-By default, the scenarios run against `test/e2e/mock`: a server with the addresses of Gropius that implements the sign-in and answers every query of `schema.graphql` from the objects in `fixtures.mjs`, with paging, filters and order. Mutations have to be added to `mutations.mjs`. A scenario can change the data through `mock.fixtures`, look at the received queries in `mock.requests` and expire the tokens with `mock.expireTokens()`.
+By default, the scenarios run against `test/e2e/mock`: a server with the addresses of Gropius that implements the sign-in and answers every query of `schema.graphql` from the objects in `fixtures.mjs`, with paging, filters and order. Mutations have to be added to `mutations.mjs`. The scenarios run VS Code in the browser and so sign in with a code; the way back to VS Code on the desktop is tested by `test/unit/auth/mockSignIn.test.ts` with the same mock. A scenario can change the data through `mock.fixtures`, look at the received queries in `mock.requests` and expire the tokens with `mock.expireTokens()`.
 
 ### A real server
 
@@ -46,7 +46,5 @@ export default [
     }
 ];
 ```
-
-A scenario with `host: "code.localhost"` opens VS Code under that name. To the extension and the login service, the browser then is on another computer.
 
 `window` is a `VscodeWindow` (`test/e2e/harness/vscodeWindow.mjs`). It runs commands, answers quick picks and input boxes, opens files and views, and finds the content of a webview; `window.page` is the page of Playwright for everything else.

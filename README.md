@@ -26,7 +26,7 @@ It needs Visual Studio Code 1.100 or newer.
 
 ### 2. Connect it with your server
 
-Run _Gropius: Set Up Server_ and enter the address of the server, the same one you use in the browser. Then choose _Sign In_: the login page of your Gropius server opens in the browser, which returns to Visual Studio Code after the login. If it cannot return, for example because Visual Studio Code runs on another computer, the extension shows a code that you enter on the page of the server.
+Run _Gropius: Set Up Server_ and enter the address of the server, the same one you use in the browser. Then choose _Sign In_: the login page of your Gropius server opens in the browser. Log in, allow the access, and go back to Visual Studio Code. If Visual Studio Code itself runs in the browser, the extension shows a code that you enter on the page of the server.
 
 **Only enter your password on the pages of your Gropius server in the browser.** The extension never asks for it, and neither does Visual Studio Code.
 
@@ -85,9 +85,9 @@ With SSH, containers, WSL or Visual Studio Code in the browser, the extension ru
 
 ## Troubleshooting
 
-- **The server is too old for this extension**: its login service does not know the extension yet, an administrator has to update Gropius.
-- **The server does not know the address**: use exactly the address its pages have in the browser, not another name or port of the same server.
-- **The browser does not return after the login**: choose _use a code instead_ in the notification of the sign-in.
+- **The server is too old for this extension**: its login service does not know programs like this extension yet (the client `gropius-native-client`), an administrator has to update Gropius.
+- **The server has another address**: use exactly the address its pages have in the browser, not another name or port of the same server.
+- **The browser shows a connection error after the login**: the sign-in has ended, for example because the window was reloaded, or the browser cannot reach Visual Studio Code. Start the sign-in again and choose _use a code instead_ in its notification.
 - **In a remote window, the server is not found**: see [Remote windows](#remote-windows).
 - **You have to sign in again after a break**: the server ends a session that is not used for some time (by default two hours). It does not take long while you are still logged in to Gropius in the browser.
 - **You want to sign in as somebody else**: sign out in VS Code _and_ in the browser.

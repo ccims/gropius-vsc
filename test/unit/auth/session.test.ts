@@ -1,21 +1,19 @@
 import { mkdtemp, rm } from "node:fs/promises";
+import { connect, createServer } from "node:net";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type * as vscode from "vscode";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerSession } from "../../../src/extension/auth/session";
 import type { Session } from "../../../src/extension/services";
-import { CancellationTokenSource, commands, env, settings, Uri, window, workspace } from "../vscode";
+import { CancellationTokenSource, commands, env, settings, UIKind, Uri, window, workspace } from "../vscode";
 import { fakeSecrets, silentLog } from "./environment";
 import { FakeGropius } from "./fakeGropius";
-
-const WEB_CALLBACK = "/callback?vscode-reqid=1&vscode-scheme=vscode&vscode-authority=ccims.gropius-vsc";
 
 let gropius: FakeGropius;
 let context: vscode.ExtensionContext;
 let session: Session;
-/** VS Code opens a link to the extension */
-let openLink: (address: string) => void;
 let messages: string[];
 let notification: CancellationTokenSource;
 
@@ -27,9 +25,7 @@ beforeEach(async () => {
         secrets: fakeSecrets(),
         globalStorageUri: Uri.file(await mkdtemp(path.join(tmpdir(), "gropius-auth-")))
     } as unknown as vscode.ExtensionContext;
-    const register = vi.spyOn(window, "registerUriHandler");
     session = registerSession(context, silentLog);
-    openLink = (address) => register.mock.lastCall![0].handleUri(Uri.parse(address));
     messages = [];
     vi.spyOn(window, "withProgress").mockImplementation((_options, task) => {
         notification = new CancellationTokenSource();
@@ -45,16 +41,22 @@ afterEach(async () => {
     await rm(context.globalStorageUri.fsPath, { recursive: true });
 });
 
-/** @param arrive what happens with the address the page of the login service sends the browser to */
-function browser(arrive: (address: string) => unknown = openLink) {
+/** @param arrive what happens with the address the login service sends the browser to */
+function browser(arrive: (address: string) => unknown = fetch) {
     return vi.spyOn(env, "openExternal").mockImplementation(async (uri) => {
         void gropius.browse(uri.toString()).then((address) => arrive(address.href));
         return true;
     });
 }
 
-function serveVscodeAt(origin: string) {
-    vi.spyOn(env, "asExternalUri").mockResolvedValue(Uri.parse(origin + WEB_CALLBACK));
+/** @returns the address of the server that waits for the browser, once it was opened */
+async function waitForRedirectUri(open: ReturnType<typeof browser>): Promise<string> {
+    await vi.waitFor(() => expect(open).toHaveBeenCalled());
+    return new URL(open.mock.lastCall![0].toString()).searchParams.get("redirect_uri")!;
+}
+
+async function expectClosed(address: string) {
+    await expect(fetch(address)).rejects.toMatchObject({ cause: { code: "ECONNREFUSED" } });
 }
 
 /** Clicks the link of the notification */
@@ -85,60 +87,107 @@ describe("sign-in with the browser", () => {
         expect(execute).toHaveBeenLastCalledWith("setContext", "gropius.signedIn", false);
     });
 
-    it("returns to VS Code in the browser on this computer", async () => {
-        serveVscodeAt("http://localhost:9999");
-        browser((address) => {
-            expect(address).toMatch(/^http:\/\/localhost:9999\/callback\?vscode-reqid=1&.*vscode-authority=/);
-            openLink(`vscode://ccims.gropius-vsc/signed-in${new URL(address).search}`);
+    it("returns through a port VS Code forwards from the computer of the user", async () => {
+        let target = 0;
+        const forwarder = createServer((socket) => {
+            const connection = connect(target, "127.0.0.1");
+            socket.pipe(connection).pipe(socket);
+            [socket, connection].forEach((end) => end.on("error", () => undefined));
         });
+        await new Promise<void>((resolve) => forwarder.listen(0, "127.0.0.1", resolve));
+        const { port } = forwarder.address() as AddressInfo;
+        vi.spyOn(env, "asExternalUri").mockImplementation(async (uri) => {
+            target = Number(uri.authority.split(":")[1]);
+            return Uri.parse(`http://localhost:${port}/callback`);
+        });
+        const open = browser();
         await commands.executeCommand("gropius.signIn");
         expect(session.user?.username).toBe("alice");
+        expect(await waitForRedirectUri(open)).toBe(`http://localhost:${port}/callback`);
+        forwarder.close();
+    });
+
+    it("stops to listen after the sign-in", async () => {
+        const open = browser();
+        await commands.executeCommand("gropius.signIn");
+        const address = await waitForRedirectUri(open);
+        expect(address).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/callback$/);
+        await expectClosed(address);
     });
 
     it("replaces an attempt that was not finished", async () => {
         const open = browser(() => undefined);
         const first = commands.executeCommand("gropius.signIn");
-        await vi.waitFor(() => expect(open).toHaveBeenCalled());
+        const address = await waitForRedirectUri(open);
         browser();
         await commands.executeCommand("gropius.signIn");
         await first;
         expect(session.user?.username).toBe("alice");
+        await expectClosed(address);
     });
 
-    it("ignores an answer to something else, and offers a new attempt if none is running", async () => {
-        const showInformation = vi.spyOn(window, "showInformationMessage");
-        openLink("vscode://ccims.gropius-vsc/signed-in?code=foreign&state=foreign");
-        expect(showInformation).toHaveBeenCalledOnce();
-        browser((address) => {
-            openLink("vscode://ccims.gropius-vsc/signed-in?code=foreign&state=foreign");
-            openLink(address);
+    it("ignores an answer to something else", async () => {
+        browser(async (address) => {
+            const foreign = new URL(address);
+            foreign.searchParams.set("state", "foreign");
+            foreign.searchParams.set("code", "foreign");
+            expect((await fetch(foreign)).status).toBe(400);
+            await fetch(address);
         });
         await commands.executeCommand("gropius.signIn");
         expect(session.user?.username).toBe("alice");
     });
 
-    it("shows the error of the login service", async () => {
+    it.each([
+        ["server_error", "It failed", "It failed"],
+        ["access_denied", "The user did not grant permission.", "The sign-in was rejected in the browser"]
+    ])("shows the error %s of the login service", async (error, description, message) => {
         const showError = vi.spyOn(window, "showErrorMessage");
-        browser((address) => {
+        const open = browser((address) => {
             const url = new URL(address);
             url.searchParams.delete("code");
-            url.searchParams.set("error", "server_error");
-            url.searchParams.set("error_description", "It failed");
-            openLink(url.href);
+            url.searchParams.set("error", error);
+            url.searchParams.set("error_description", description);
+            return fetch(url);
         });
         await commands.executeCommand("gropius.signIn");
-        expect(showError).toHaveBeenCalledWith("It failed");
+        expect(showError).toHaveBeenCalledWith(message);
+        expect(session.user).toBeUndefined();
+        await expectClosed(await waitForRedirectUri(open));
     });
 
     it("can be cancelled", async () => {
         const showError = vi.spyOn(window, "showErrorMessage");
         const open = browser(() => undefined);
         const attempt = commands.executeCommand("gropius.signIn");
-        await vi.waitFor(() => expect(open).toHaveBeenCalled());
+        const address = await waitForRedirectUri(open);
         notification.cancel();
         await attempt;
         expect(session.user).toBeUndefined();
         expect(showError).not.toHaveBeenCalled();
+        await expectClosed(address);
+    });
+
+    it("can be cancelled while VS Code forwards the port", async () => {
+        const forward = vi.spyOn(env, "asExternalUri").mockReturnValue(new Promise(() => undefined));
+        const attempt = commands.executeCommand("gropius.signIn");
+        await vi.waitFor(() => expect(forward).toHaveBeenCalled());
+        notification.cancel();
+        await attempt;
+        await expectClosed(forward.mock.lastCall![0].toString());
+    });
+
+    it("ends after some time", async () => {
+        const showError = vi.spyOn(window, "showErrorMessage");
+        const open = browser(() => undefined);
+        const setTimeout = vi.spyOn(globalThis, "setTimeout");
+        const attempt = commands.executeCommand("gropius.signIn");
+        const address = await waitForRedirectUri(open);
+        const [expire] = setTimeout.mock.calls.find(([, time]) => time === 10 * 60_000)!;
+        expire();
+        await attempt;
+        expect(showError.mock.lastCall![0]).toContain("took too long");
+        await expectClosed(address);
     });
 
     it("does not open the browser if the server is too old", async () => {
@@ -151,16 +200,22 @@ describe("sign-in with the browser", () => {
     });
 
     it("explains that the server has another address", async () => {
+        const open = browser();
         const showError = vi.spyOn(window, "showErrorMessage");
-        await workspace.getConfiguration("gropius").update("url", gropius.url.replace("127.0.0.1", "localhost"));
+        const url = gropius.url.replace("127.0.0.1", "localhost");
+        await workspace.getConfiguration("gropius").update("url", url);
         await commands.executeCommand("gropius.signIn");
-        expect(showError.mock.lastCall![0]).toContain("does not know http://localhost");
+        expect(showError.mock.lastCall![0]).toContain(`${url} has another address: ${gropius.url}`);
+        expect(open).not.toHaveBeenCalled();
     });
 });
 
 describe("sign-in with a code", () => {
-    it("is used if the browser cannot return to VS Code", async () => {
-        serveVscodeAt("https://code.example.org");
+    const { uiKind } = env;
+    beforeEach(() => void (env.uiKind = UIKind.Web));
+    afterEach(() => void (env.uiKind = uiKind));
+
+    it("is used by VS Code in the browser", async () => {
         const open = vi.spyOn(env, "openExternal");
         const copy = vi.spyOn(env.clipboard, "writeText");
         gropius.deviceAnswers = Array(100).fill("authorization_pending");
@@ -174,16 +229,42 @@ describe("sign-in with a code", () => {
         expect(session.user?.username).toBe("alice");
     });
 
-    it("can be chosen while the browser is open", async () => {
-        browser(() => undefined);
-        const attempt = commands.executeCommand("gropius.signIn");
-        await clickLink("use a code instead");
-        await attempt;
+    it.each([
+        "https://code.example.org/callback",
+        "https://127.0.0.1:8000/callback",
+        "http://192.168.0.2:8000/callback",
+        "http://localhost.example.org:8000/callback",
+        "http://localhost:8000/callback?token=1",
+        "http://localhost:8000/proxy/callback"
+    ])("is used if VS Code would forward the port to %s", async (address) => {
+        env.uiKind = UIKind.Desktop;
+        const forward = vi.spyOn(env, "asExternalUri").mockResolvedValue(Uri.parse(address));
+        const open = vi.spyOn(env, "openExternal");
+        await commands.executeCommand("gropius.signIn");
+        expect(session.user?.username).toBe("alice");
+        expect(open).not.toHaveBeenCalled();
+        await expectClosed(forward.mock.lastCall![0].toString());
+    });
+
+    it("is used if VS Code cannot forward the port", async () => {
+        env.uiKind = UIKind.Desktop;
+        vi.spyOn(env, "asExternalUri").mockRejectedValue(new Error("No tunnels"));
+        await commands.executeCommand("gropius.signIn");
         expect(session.user?.username).toBe("alice");
     });
 
+    it("can be chosen while the browser is open", async () => {
+        env.uiKind = UIKind.Desktop;
+        const open = browser(() => undefined);
+        const attempt = commands.executeCommand("gropius.signIn");
+        const address = await waitForRedirectUri(open);
+        await clickLink("use a code instead");
+        await attempt;
+        expect(session.user?.username).toBe("alice");
+        await expectClosed(address);
+    });
+
     it("can be cancelled", async () => {
-        serveVscodeAt("https://code.example.org");
         gropius.deviceAnswers = Array(10_000).fill("authorization_pending");
         const attempt = commands.executeCommand("gropius.signIn");
         await vi.waitFor(() => expect(messages.at(-1)).toContain("BCDF-GHJK"));

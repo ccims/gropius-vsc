@@ -36,9 +36,9 @@ function openWindow(secrets: vscode.SecretStorage): ServerSession {
 }
 
 async function signIn(window: ServerSession): Promise<void> {
-    const request = createAuthorizationRequest(window.url, "vscode://ccims.gropius-vsc/signed-in");
+    const request = createAuthorizationRequest(window.url, "http://127.0.0.1:1/callback", "state");
     const address = await gropius.browse(request.url);
-    await window.signIn(await exchangeCode(window.url, address.searchParams.get("code")!, request.codeVerifier));
+    await window.signIn(await exchangeCode(window.url, address.searchParams.get("code")!, request));
 }
 
 it("signs in, and another window started later is signed in, too", async () => {
