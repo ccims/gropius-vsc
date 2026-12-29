@@ -1,15 +1,10 @@
-# Build output
-out
-dist
-
-# Dependencies
-node_modules
-
-# VS Code testing artifacts
-.vscode-test/
-
-# Packaged extensions
+# build output
+out/
+src/gql/
 *.vsix
 
-# Sensitive configuration
-src/config.ts
+# dependencies
+node_modules/
+
+# VS Code downloaded for the tests
+.vscode-test/

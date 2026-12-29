@@ -1,182 +1,165 @@
-query getProjectGraph($project: ID!) {
-    node(id: $project) {
-        ... on Project {
-            ...GraphInfo
-            relationLayouts {
-                nodes {
-                    relation {
-                        id
-                    }
-                    points {
-                        x
-                        y
-                    }
-                }
-            }
-            relationPartnerLayouts {
-                nodes {
-                    relationPartner {
-                        id
-                    }
-                    pos {
-                        x
-                        y
-                    }
-                }
-            }
-        }
-    }
-}
+# The connections have no `first`: the server returns all their nodes then
 
-mutation addComponentVersionToProject($project: ID!, $componentVersion: ID!) {
-    addComponentVersionToProject(input: { componentVersion: $componentVersion, project: $project }) {
-        componentVersion {
-            component {
-                template {
-                    id
-                }
-            }
-        }
-    }
-}
-
-mutation removeComponentVersionFromProject($project: ID!, $componentVersion: ID!) {
-    removeComponentVersionFromProject(input: { componentVersion: $componentVersion, project: $project }) {
-        project {
-            id
-        }
-    }
-}
-
-mutation createRelation($start: ID!, $end: ID!, $template: ID!) {
-    createRelation(input: { start: $start, end: $end, template: $template, templatedFields: [] }) {
-        relation {
-            id
-        }
-    }
-}
-
-mutation deleteRelation($id: ID!) {
-    deleteRelation(input: { id: $id }) {
-        id
-    }
-}
-
-fragment GraphInfo on Project {
-    components {
+query graphComponentVersions($ids: [ID!]!) {
+    components(filter: { versions: { any: { id: { in: $ids } } } }) {
         nodes {
-            ...GraphComponentVersionInfo
+            id
+            versions(filter: { id: { in: $ids } }) {
+                nodes {
+                    ...GraphComponentVersion
+                }
+            }
         }
-    }
-    manageComponents: hasPermission(permission: MANAGE_COMPONENTS)
-    defaultView {
-        id
     }
 }
 
-fragment GraphComponentVersionInfo on ComponentVersion {
+query graphIssue($id: ID!) {
+    node(id: $id) {
+        __typename
+        ... on Issue {
+            ...GraphAffectingIssue
+            incomingRelations {
+                nodes {
+                    issue {
+                        ...GraphAffectingIssue
+                    }
+                }
+            }
+            outgoingRelations {
+                nodes {
+                    relatedIssue {
+                        ...GraphAffectingIssue
+                    }
+                }
+            }
+        }
+    }
+}
+
+query graphAggregatedIssue($id: ID!) {
+    node(id: $id) {
+        __typename
+        ... on AggregatedIssue {
+            issues {
+                nodes {
+                    id
+                    title
+                }
+            }
+        }
+    }
+}
+
+fragment GraphComponentVersion on ComponentVersion {
+    ...GraphRelationPartner
     version
-    ...GraphRelationPartnerInfo
-    interfaceDefinitions {
-        nodes {
-            visibleInterface {
-                ...GraphRelationPartnerInfo
-            }
-            interfaceSpecificationVersion {
-                id
-                version
-                interfaceSpecification {
-                    id
-                    name
-                    template {
-                        ...GraphRelationPartnerTemplateInfo
-                    }
-                }
-            }
-        }
-    }
     component {
         id
         name
         template {
-            ...GraphRelationPartnerTemplateInfo
+            ...GraphShape
         }
     }
-    relateFromComponent: hasPermission(permission: RELATE_FROM_COMPONENT)
-}
-
-fragment GraphAggregatedIssueInfo on AggregatedIssue {
-    id
-    type {
-        id
-        name
-        iconPath
-    }
-    count
-    isOpen
-    outgoingRelations(filter: { end: { relationPartner: { partOfProject: $project } } }) {
+    interfaceDefinitions {
         nodes {
-            end {
-                id
-                relationPartner {
-                    id
+            visibleInterface {
+                ...GraphRelationPartner
+            }
+            interfaceSpecificationVersion {
+                version
+                interfaceSpecification {
+                    name
+                    template {
+                        ...GraphShape
+                    }
                 }
             }
-            type {
-                name
-                id
-            }
         }
     }
 }
 
-fragment GraphRelationPartnerInfo on RelationPartner {
+fragment GraphRelationPartner on RelationPartner {
     id
-    __typename
-    outgoingRelations(filter: { end: { partOfProject: $project } }) {
+    aggregatedIssues {
         nodes {
             id
-            template {
-                ...GraphRelationTemplateInfo
+            count
+            isOpen
+            type {
+                name
+                iconPath
             }
+            outgoingRelations {
+                nodes {
+                    count
+                    end {
+                        id
+                    }
+                }
+            }
+        }
+    }
+    outgoingRelations {
+        nodes {
+            id
             end {
                 id
             }
+            template {
+                name
+                markerType
+                stroke {
+                    color
+                    dash
+                }
+            }
         }
     }
-    aggregatedIssues {
-        nodes {
-            ...GraphAggregatedIssueInfo
-        }
-    }
 }
 
-fragment FillStyleInfo on FillStyle {
-    color
-}
-
-fragment StrokeStyleInfo on StrokeStyle {
-    color
-    dash
-}
-
-fragment GraphRelationPartnerTemplateInfo on RelationPartnerTemplate {
-    id
-    name
-    fill {
-        ...FillStyleInfo
-    }
-    stroke {
-        ...StrokeStyleInfo
-    }
+fragment GraphShape on RelationPartnerTemplate {
     shapeType
     shapeRadius
+    fill {
+        color
+    }
+    stroke {
+        color
+        dash
+    }
 }
 
-fragment GraphRelationTemplateInfo on RelationTemplate {
-    name
-    stroke {
-        ...StrokeStyleInfo
+fragment GraphAffectingIssue on Issue {
+    id
+    title
+    aggregatedBy {
+        nodes {
+            id
+            relationPartner {
+                ... on ComponentVersion {
+                    ...GraphCandidateVersion
+                }
+                ... on Interface {
+                    interfaceDefinition {
+                        componentVersion {
+                            ...GraphCandidateVersion
+                        }
+                    }
+                }
+            }
+        }
     }
-    markerType
+}
+
+fragment GraphCandidateVersion on ComponentVersion {
+    id
+    component {
+        id
+    }
+    incomingRelations {
+        totalCount
+    }
+    outgoingRelations {
+        totalCount
+    }
 }

@@ -1,0 +1,169 @@
+fragment ArtefactIssueInfo on Issue {
+    id
+    title
+    type {
+        name
+        iconPath
+    }
+    state {
+        name
+        isOpen
+    }
+}
+
+fragment ArtefactIssuePage on IssueConnection {
+    nodes {
+        ...ArtefactIssueInfo
+    }
+    pageInfo {
+        hasNextPage
+        endCursor
+    }
+}
+
+fragment ArtefactPage on ArtefactConnection {
+    nodes {
+        id
+        file
+        from
+        to
+        issues(first: 100) {
+            ...ArtefactIssuePage
+        }
+    }
+    pageInfo {
+        hasNextPage
+        endCursor
+    }
+}
+
+query artefactsOfComponents($ids: [ID!]!, $count: Int!) {
+    components(filter: { id: { in: $ids } }, first: $count) {
+        nodes {
+            id
+            hasPermission(permission: MANAGE_ARTEFACTS)
+            artefacts(first: 100) {
+                ...ArtefactPage
+            }
+        }
+    }
+}
+
+query moreArtefactsOfComponent($component: ID!, $after: String) {
+    node(id: $component) {
+        ... on Component {
+            artefacts(first: 100, after: $after) {
+                ...ArtefactPage
+            }
+        }
+    }
+}
+
+query moreIssuesOfArtefact($artefact: ID!, $after: String) {
+    node(id: $artefact) {
+        ... on Artefact {
+            issues(first: 100, after: $after) {
+                ...ArtefactIssuePage
+            }
+        }
+    }
+}
+
+query artefactPermission($component: ID!) {
+    node(id: $component) {
+        ... on Component {
+            hasPermission(permission: MANAGE_ARTEFACTS)
+        }
+    }
+}
+
+query artefactTemplateChoices($after: String) {
+    artefactTemplates(
+        filter: { isDeprecated: { eq: false }, isAbstract: { eq: false } }
+        orderBy: [{ field: NAME }, { field: ID }]
+        first: 100
+        after: $after
+    ) {
+        nodes {
+            id
+            name
+            description
+            templateFieldSpecifications {
+                name
+                value
+            }
+        }
+        pageInfo {
+            hasNextPage
+            endCursor
+        }
+    }
+}
+
+query artefactAttachableIssue($issue: ID!, $component: ID!) {
+    node(id: $issue) {
+        ... on Issue {
+            ...ArtefactIssueInfo
+            hasPermission(permission: MANAGE_ISSUES)
+            trackables(filter: { id: { eq: $component } }, first: 1) {
+                nodes {
+                    id
+                }
+            }
+        }
+    }
+}
+
+query artefactRecentIssues($component: ID!) {
+    node(id: $component) {
+        ... on Component {
+            issues(orderBy: [{ field: LAST_UPDATED_AT, direction: DESC }, { field: ID }], first: 30) {
+                nodes {
+                    ...ArtefactIssueInfo
+                    hasPermission(permission: MANAGE_ISSUES)
+                }
+            }
+        }
+    }
+}
+
+query artefactSearchIssues($query: String!, $component: ID!) {
+    searchIssues(query: $query, filter: { trackables: { any: { id: { eq: $component } } } }, first: 30) {
+        ...ArtefactIssueInfo
+        hasPermission(permission: MANAGE_ISSUES)
+    }
+}
+
+query canCreateArtefactTemplates {
+    hasGlobalPermission(permission: CAN_CREATE_TEMPLATES)
+}
+
+mutation createArtefact($input: CreateArtefactInput!) {
+    createArtefact(input: $input) {
+        artefact {
+            id
+        }
+    }
+}
+
+mutation updateArtefactLines($id: ID!, $from: Int!, $to: Int!) {
+    updateArtefact(input: { id: $id, from: $from, to: $to }) {
+        artefact {
+            id
+        }
+    }
+}
+
+mutation deleteArtefact($id: ID!) {
+    deleteArtefact(input: { id: $id }) {
+        id
+    }
+}
+
+mutation createArtefactTemplate($input: CreateArtefactTemplateInput!) {
+    createArtefactTemplate(input: $input) {
+        artefactTemplate {
+            id
+        }
+    }
+}

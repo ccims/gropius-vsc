@@ -1,11 +1,12 @@
-.vscode/**
-.vscode-test/**
-src/**
-.gitignore
-.yarnrc
-vsc-extension-quickstart.md
-**/tsconfig.json
-**/eslint.config.mjs
-**/*.map
-**/*.ts
-**/.vscode-test.*
+# only what is listed here is packaged
+**
+!out/extension.js
+!out/webview/*.js
+# licences of the bundled packages
+!out/**/*.LICENSE.txt
+!resources/*
+!resources/schemas/*
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE

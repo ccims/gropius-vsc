@@ -1,0 +1,201 @@
+fragment IssueListItem on Issue {
+    id
+    title
+    lastUpdatedAt
+    type {
+        name
+        iconPath
+    }
+    state {
+        name
+        isOpen
+    }
+    priority {
+        name
+    }
+    incomingRelations {
+        totalCount
+    }
+    outgoingRelations {
+        totalCount
+    }
+    labels(orderBy: [{ field: NAME }]) {
+        nodes {
+            id
+            name
+            description
+            color
+        }
+    }
+    assignments {
+        nodes {
+            user {
+                id
+                displayName
+                username
+                avatar
+            }
+        }
+    }
+}
+
+query issueList($component: ID!, $filter: IssueFilterInput!, $orderBy: [IssueOrder!]!, $first: Int!, $skip: Int!) {
+    node(id: $component) {
+        ... on Component {
+            issues(filter: $filter, orderBy: $orderBy, first: $first, skip: $skip) {
+                totalCount
+                nodes {
+                    ...IssueListItem
+                }
+            }
+        }
+    }
+}
+
+query issueListSearch($query: String!, $filter: IssueFilterInput!, $first: Int!, $skip: Int!) {
+    searchIssues(query: $query, filter: $filter, first: $first, skip: $skip) {
+        ...IssueListItem
+    }
+}
+
+query issueListFilterOptions($component: ID!) {
+    node(id: $component) {
+        ... on Component {
+            usedIssueTypes(orderBy: [{ field: NAME }]) {
+                nodes {
+                    id
+                    name
+                    iconPath
+                }
+            }
+            usedIssueStates(orderBy: [{ field: IS_OPEN, direction: DESC }, { field: NAME }]) {
+                nodes {
+                    id
+                    name
+                    isOpen
+                }
+            }
+            usedIssuePriorities(orderBy: [{ field: VALUE, direction: DESC }]) {
+                nodes {
+                    id
+                    name
+                }
+            }
+            usedLabels(orderBy: [{ field: NAME }]) {
+                nodes {
+                    id
+                    name
+                    color
+                }
+            }
+        }
+    }
+}
+
+query componentVersionsForScope($component: ID!) {
+    node(id: $component) {
+        ... on Component {
+            versions(orderBy: [{ field: VERSION, direction: DESC }]) {
+                nodes {
+                    id
+                    version
+                }
+            }
+        }
+    }
+}
+
+query newIssueOptions($component: ID!) {
+    node(id: $component) {
+        ... on Component {
+            canCreate: hasPermission(permission: CREATE_ISSUES)
+            canManage: hasPermission(permission: MANAGE_ISSUES)
+            canAffect: hasPermission(permission: AFFECT_ENTITIES_WITH_ISSUES)
+            usedIssueTemplates {
+                nodes {
+                    id
+                }
+            }
+            labels(orderBy: [{ field: NAME }]) {
+                nodes {
+                    id
+                    name
+                    description
+                    color
+                }
+            }
+            versions(orderBy: [{ field: VERSION, direction: DESC }]) {
+                nodes {
+                    id
+                    version
+                }
+            }
+        }
+    }
+    issueTemplates(filter: { isAbstract: { eq: false }, isDeprecated: { eq: false } }, orderBy: [{ field: NAME }]) {
+        nodes {
+            id
+            name
+            description
+            issueTypes(orderBy: [{ field: NAME }]) {
+                nodes {
+                    id
+                    name
+                    iconPath
+                }
+            }
+            issueStates(orderBy: [{ field: IS_OPEN, direction: DESC }, { field: NAME }]) {
+                nodes {
+                    id
+                    name
+                    isOpen
+                }
+            }
+            templateFieldSpecifications {
+                name
+                value
+            }
+        }
+    }
+}
+
+mutation createIssue($input: CreateIssueInput!) {
+    createIssue(input: $input) {
+        issue {
+            id
+        }
+    }
+}
+
+fragment IssuePickItem on Issue {
+    id
+    title
+    type {
+        name
+    }
+    state {
+        name
+        isOpen
+    }
+    trackables {
+        nodes {
+            name
+        }
+    }
+}
+
+query findIssues($query: String!, $first: Int!) {
+    searchIssues(query: $query, first: $first) {
+        ...IssuePickItem
+    }
+}
+
+query recentIssues($first: Int!) {
+    currentUser {
+        participatedIssues(orderBy: [{ field: LAST_UPDATED_AT, direction: DESC }], first: $first) {
+            nodes {
+                ...IssuePickItem
+            }
+        }
+    }
+}

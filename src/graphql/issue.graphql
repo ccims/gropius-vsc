@@ -1,0 +1,767 @@
+query issueDetails($id: ID!) {
+    node(id: $id) {
+        ... on Issue {
+            id
+            title
+            createdAt
+            lastUpdatedAt
+            createdBy {
+                ...DetailsUser
+            }
+            provenance {
+                kind
+            }
+            importedFrom {
+                ...DetailsImportSource
+            }
+            manageIssues: hasPermission(permission: MANAGE_ISSUES)
+            comment: hasPermission(permission: COMMENT)
+            moderator: hasPermission(permission: MODERATOR)
+            type {
+                id
+                name
+                iconPath
+            }
+            state {
+                id
+                name
+                isOpen
+            }
+            priority {
+                id
+            }
+            template {
+                ...DetailsTemplate
+            }
+            templatedFields {
+                name
+                value
+            }
+            trackables(orderBy: [{ field: NAME }]) {
+                nodes {
+                    __typename
+                    id
+                    name
+                    manageLabels: hasPermission(permission: MANAGE_LABELS)
+                }
+            }
+            labels(orderBy: [{ field: NAME }]) {
+                nodes {
+                    ...DetailsLabel
+                }
+            }
+            assignments(orderBy: [{ field: CREATED_AT }]) {
+                nodes {
+                    id
+                    user {
+                        ...DetailsUser
+                    }
+                    type {
+                        id
+                    }
+                }
+            }
+            affects {
+                nodes {
+                    ...DetailsAffectedEntity
+                }
+            }
+            outgoingRelations(orderBy: [{ field: CREATED_AT }]) {
+                nodes {
+                    id
+                    type {
+                        id
+                        name
+                    }
+                    relatedIssue {
+                        ...DetailsRelatedIssue
+                    }
+                }
+            }
+            incomingRelations(orderBy: [{ field: CREATED_AT }]) {
+                nodes {
+                    id
+                    type {
+                        id
+                        inverseName
+                    }
+                    issue {
+                        ...DetailsRelatedIssue
+                        manageIssues: hasPermission(permission: MANAGE_ISSUES)
+                        template {
+                            relationTypes(orderBy: [{ field: NAME }]) {
+                                nodes {
+                                    id
+                                    inverseName
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            artefacts(orderBy: [{ field: FILE }, { field: FROM }]) {
+                nodes {
+                    ...DetailsArtefact
+                }
+            }
+            body {
+                ...DetailsComment
+            }
+            issueComments(orderBy: [{ field: CREATED_AT }]) {
+                nodes {
+                    ...DetailsComment
+                    isDeleted
+                    answers {
+                        id
+                    }
+                    referencedArtefacts(orderBy: [{ field: FILE }, { field: FROM }]) {
+                        nodes {
+                            ...DetailsArtefact
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+query issueTrackables($id: ID!) {
+    node(id: $id) {
+        ... on Issue {
+            trackables(orderBy: [{ field: NAME }]) {
+                nodes {
+                    __typename
+                    id
+                }
+            }
+        }
+    }
+}
+
+query issueHistory($id: ID!) {
+    node(id: $id) {
+        ... on Issue {
+            timelineItems(filter: { not: { isCommentAnd: {} } }, orderBy: [{ field: CREATED_AT }]) {
+                nodes {
+                    ...DetailsHistoryItem
+                }
+            }
+        }
+    }
+}
+
+fragment DetailsUser on User {
+    id
+    username
+    displayName
+    avatar
+}
+
+fragment DetailsImportSource on IMSProject {
+    name
+    ims {
+        name
+    }
+}
+
+fragment DetailsTemplate on IssueTemplate {
+    templateFieldSpecifications {
+        name
+        value
+    }
+    issueTypes(orderBy: [{ field: NAME }]) {
+        nodes {
+            id
+            name
+            description
+        }
+    }
+    issueStates(orderBy: [{ field: IS_OPEN, direction: DESC }, { field: NAME }]) {
+        nodes {
+            id
+            name
+            description
+        }
+    }
+    issuePriorities(orderBy: [{ field: VALUE, direction: DESC }]) {
+        nodes {
+            id
+            name
+            description
+        }
+    }
+    assignmentTypes(orderBy: [{ field: NAME }]) {
+        nodes {
+            id
+            name
+            description
+        }
+    }
+    relationTypes(orderBy: [{ field: NAME }]) {
+        nodes {
+            id
+            name
+            description
+        }
+    }
+}
+
+fragment DetailsLabel on Label {
+    id
+    name
+    description
+    color
+}
+
+fragment DetailsRelatedIssue on Issue {
+    id
+    title
+    type {
+        name
+        iconPath
+    }
+    state {
+        name
+        isOpen
+    }
+    incomingRelations {
+        totalCount
+    }
+    outgoingRelations {
+        totalCount
+    }
+    trackables(orderBy: [{ field: NAME }]) {
+        nodes {
+            id
+            name
+        }
+    }
+}
+
+fragment DetailsArtefact on Artefact {
+    id
+    file
+    from
+    to
+    trackable {
+        id
+    }
+}
+
+fragment DetailsAffectedEntity on AffectedByIssue {
+    __typename
+    id
+    ... on Named {
+        name
+        description
+    }
+    ... on InterfacePart {
+        partOf {
+            interfaceSpecification {
+                name
+            }
+        }
+    }
+    ... on ComponentVersion {
+        version
+        component {
+            name
+            description
+        }
+    }
+    ... on InterfaceSpecificationVersion {
+        version
+        interfaceSpecification {
+            name
+            description
+        }
+    }
+    ... on Interface {
+        interfaceDefinition {
+            componentVersion {
+                version
+                component {
+                    name
+                }
+            }
+            interfaceSpecificationVersion {
+                version
+                interfaceSpecification {
+                    name
+                }
+            }
+        }
+    }
+}
+
+fragment DetailsComment on Comment {
+    id
+    body
+    createdAt
+    createdBy {
+        ...DetailsUser
+    }
+    bodyLastEditedAt
+    bodyLastEditedBy {
+        displayName
+    }
+    provenance {
+        kind
+    }
+    importedFrom {
+        ...DetailsImportSource
+    }
+}
+
+fragment DetailsHistoryItem on TimelineItem {
+    __typename
+    id
+    createdAt
+    createdBy {
+        ...DetailsUser
+    }
+    provenance {
+        kind
+    }
+    importedFrom {
+        ...DetailsImportSource
+    }
+    ... on AddedAffectedEntityEvent {
+        addedAffectedEntity {
+            ...DetailsAffectedEntity
+        }
+    }
+    ... on RemovedAffectedEntityEvent {
+        removedAffectedEntity {
+            ...DetailsAffectedEntity
+        }
+    }
+    ... on AddedArtefactEvent {
+        addedArtefact {
+            ...DetailsArtefact
+        }
+    }
+    ... on RemovedArtefactEvent {
+        removedArtefact {
+            ...DetailsArtefact
+        }
+    }
+    ... on AddedLabelEvent {
+        addedLabel {
+            name
+        }
+    }
+    ... on RemovedLabelEvent {
+        removedLabel {
+            name
+        }
+    }
+    ... on AddedToPinnedIssuesEvent {
+        pinnedOn {
+            name
+        }
+    }
+    ... on RemovedFromPinnedIssuesEvent {
+        unpinnedOn {
+            name
+        }
+    }
+    ... on AddedToTrackableEvent {
+        addedToTrackable {
+            name
+        }
+    }
+    ... on RemovedFromTrackableEvent {
+        removedFromTrackable {
+            name
+        }
+    }
+    ... on Assignment {
+        user {
+            displayName
+        }
+        initialType {
+            name
+        }
+    }
+    ... on AssignmentTypeChangedEvent {
+        assignment {
+            user {
+                displayName
+            }
+        }
+        newAssignmentType: newType {
+            name
+        }
+    }
+    ... on RemovedAssignmentEvent {
+        removedAssignment {
+            user {
+                displayName
+            }
+        }
+    }
+    ... on IssueRelation {
+        relatedIssue {
+            title
+        }
+        initialRelationType: initialType {
+            name
+        }
+    }
+    ... on RelatedByIssueEvent {
+        relation {
+            issue {
+                title
+            }
+            initialType {
+                inverseName
+            }
+        }
+    }
+    ... on OutgoingRelationTypeChangedEvent {
+        issueRelation {
+            relatedIssue {
+                title
+            }
+        }
+        newRelationType: newType {
+            name
+        }
+    }
+    ... on IncomingRelationTypeChangedEvent {
+        issueRelation {
+            issue {
+                title
+            }
+        }
+        newInverseType: newType {
+            inverseName
+        }
+    }
+    ... on RemovedOutgoingRelationEvent {
+        removedRelation {
+            relatedIssue {
+                title
+            }
+        }
+    }
+    ... on RemovedIncomingRelationEvent {
+        removedRelation {
+            issue {
+                title
+            }
+        }
+    }
+    ... on TitleChangedEvent {
+        oldTitle
+        newTitle
+    }
+    ... on StateChangedEvent {
+        oldState {
+            name
+        }
+        newState {
+            name
+        }
+    }
+    ... on TypeChangedEvent {
+        oldIssueType: oldType {
+            name
+        }
+        newIssueType: newType {
+            name
+        }
+    }
+    ... on PriorityChangedEvent {
+        oldPriority {
+            name
+        }
+        newPriority {
+            name
+        }
+    }
+    ... on TemplateChangedEvent {
+        newTemplate {
+            name
+        }
+    }
+    ... on TemplatedFieldChangedEvent {
+        fieldName
+        oldValue
+        newValue
+    }
+    ... on RemovedTemplatedFieldEvent {
+        fieldName
+    }
+}
+
+query searchIssueLabels($query: String!, $count: Int!, $trackables: [ID!]!) {
+    searchLabels(query: $query, first: $count, filter: { trackables: { any: { id: { in: $trackables } } } }) {
+        ...DetailsLabel
+    }
+}
+
+query searchAssignableUsers($query: String!, $count: Int!, $issue: ID!) {
+    searchGropiusUsers(
+        query: $query
+        first: $count
+        filter: { hasNodePermission: { node: $issue, permission: MANAGE_ISSUES } }
+    ) {
+        ...DetailsUser
+    }
+}
+
+query searchRelatableIssues($query: String!, $count: Int!) {
+    searchIssues(query: $query, first: $count) {
+        ...DetailsRelatedIssue
+    }
+}
+
+query recentIssuesOfTrackable($trackable: ID!, $count: Int!) {
+    node(id: $trackable) {
+        ... on Trackable {
+            issues(first: $count, orderBy: [{ field: LAST_UPDATED_AT, direction: DESC }]) {
+                nodes {
+                    ...DetailsRelatedIssue
+                }
+            }
+        }
+    }
+}
+
+query searchIssueArtefacts($trackable: ID!, $file: String!, $count: Int!) {
+    node(id: $trackable) {
+        ... on Trackable {
+            artefacts(
+                first: $count
+                filter: { file: { matches: $file } }
+                orderBy: [{ field: CREATED_AT, direction: DESC }]
+            ) {
+                nodes {
+                    ...DetailsArtefact
+                }
+            }
+        }
+    }
+}
+
+# interfaces have no name of their own and are found by their specification
+query searchAffectedEntities($query: String!, $version: String!, $count: Int!, $components: [ID!]!) {
+    searchAffectedByIssues(query: $query, first: $count) {
+        ...DetailsAffectedEntity
+        # also decides about the versions
+        canAffect: hasPermission(permission: AFFECT_ENTITIES_WITH_ISSUES)
+        ... on Component {
+            versions(
+                first: 20
+                filter: { version: { contains: $version } }
+                orderBy: [{ field: VERSION, direction: DESC }]
+            ) {
+                nodes {
+                    id
+                    version
+                }
+            }
+        }
+        ... on InterfaceSpecification {
+            versions(
+                first: 20
+                filter: { version: { contains: $version } }
+                orderBy: [{ field: VERSION, direction: DESC }]
+            ) {
+                nodes {
+                    id
+                    version
+                    interfaceDefinitions(
+                        first: 20
+                        filter: { visibleInterface: {}, componentVersion: { component: { id: { in: $components } } } }
+                    ) {
+                        nodes {
+                            visibleInterface {
+                                ...DetailsAffectedEntity
+                                canAffect: hasPermission(permission: AFFECT_ENTITIES_WITH_ISSUES)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+mutation changeIssueTitle($issue: ID!, $title: String!) {
+    changeIssueTitle(input: { issue: $issue, title: $title }) {
+        titleChangedEvent {
+            id
+        }
+    }
+}
+
+mutation changeIssueState($issue: ID!, $state: ID!) {
+    changeIssueState(input: { issue: $issue, state: $state }) {
+        stateChangedEvent {
+            id
+        }
+    }
+}
+
+mutation changeIssueType($issue: ID!, $type: ID!) {
+    changeIssueType(input: { issue: $issue, type: $type }) {
+        typeChangedEvent {
+            id
+        }
+    }
+}
+
+mutation changeIssuePriority($issue: ID!, $priority: ID) {
+    changeIssuePriority(input: { issue: $issue, priority: $priority }) {
+        priorityChangedEvent {
+            id
+        }
+    }
+}
+
+mutation changeIssueField($issue: ID!, $name: String!, $value: JSON) {
+    changeIssueTemplatedField(input: { issue: $issue, name: $name, value: $value }) {
+        templatedFieldChangedEvent {
+            id
+        }
+    }
+}
+
+mutation attachLabelToIssue($issue: ID!, $label: ID!) {
+    addLabelToIssue(input: { issue: $issue, label: $label }) {
+        addedLabelEvent {
+            id
+        }
+    }
+}
+
+mutation detachLabelFromIssue($issue: ID!, $label: ID!) {
+    removeLabelFromIssue(input: { issue: $issue, label: $label }) {
+        removedLabelEvent {
+            id
+        }
+    }
+}
+
+mutation createLabelForIssue($input: CreateLabelInput!) {
+    createLabel(input: $input) {
+        label {
+            id
+        }
+    }
+}
+
+mutation assignUserToIssue($issue: ID!, $user: ID!, $type: ID) {
+    createAssignment(input: { issue: $issue, user: $user, assignmentType: $type }) {
+        assignment {
+            id
+        }
+    }
+}
+
+mutation changeIssueAssignmentType($assignment: ID!, $type: ID) {
+    changeAssignmentType(input: { assignment: $assignment, type: $type }) {
+        assignmentTypeChangedEvent {
+            id
+        }
+    }
+}
+
+mutation removeIssueAssignment($assignment: ID!) {
+    removeAssignment(input: { assignment: $assignment }) {
+        removedAssignmentEvent {
+            id
+        }
+    }
+}
+
+mutation addAffectedEntity($issue: ID!, $entity: ID!) {
+    addAffectedEntityToIssue(input: { issue: $issue, affectedEntity: $entity }) {
+        addedAffectedEntityEvent {
+            id
+        }
+    }
+}
+
+mutation removeAffectedEntity($issue: ID!, $entity: ID!) {
+    removeAffectedEntityFromIssue(input: { issue: $issue, affectedEntity: $entity }) {
+        removedAffectedEntityEvent {
+            id
+        }
+    }
+}
+
+mutation relateIssues($issue: ID!, $relatedIssue: ID!, $type: ID) {
+    createIssueRelation(input: { issue: $issue, relatedIssue: $relatedIssue, issueRelationType: $type }) {
+        issueRelation {
+            id
+        }
+    }
+}
+
+mutation changeRelationType($relation: ID!, $type: ID) {
+    changeIssueRelationType(input: { issueRelation: $relation, type: $type }) {
+        outgoingRelationTypeChangedEvent {
+            id
+        }
+    }
+}
+
+mutation removeRelation($relation: ID!) {
+    removeIssueRelation(input: { issueRelation: $relation }) {
+        removedOutgoingRelationEvent {
+            id
+        }
+    }
+}
+
+mutation attachArtefactToIssue($issue: ID!, $artefact: ID!) {
+    addArtefactToIssue(input: { issue: $issue, artefact: $artefact }) {
+        addedArtefactEvent {
+            id
+        }
+    }
+}
+
+mutation detachArtefactFromIssue($issue: ID!, $artefact: ID!) {
+    removeArtefactFromIssue(input: { issue: $issue, artefact: $artefact }) {
+        removedArtefactEvent {
+            id
+        }
+    }
+}
+
+mutation updateIssueDescription($body: ID!, $text: String!) {
+    updateBody(input: { id: $body, body: $text }) {
+        body {
+            id
+        }
+    }
+}
+
+mutation createComment($input: CreateIssueCommentInput!) {
+    createIssueComment(input: $input) {
+        issueComment {
+            id
+        }
+    }
+}
+
+mutation updateComment($input: UpdateIssueCommentInput!) {
+    updateIssueComment(input: $input) {
+        issueComment {
+            id
+        }
+    }
+}
+
+mutation deleteComment($comment: ID!) {
+    deleteIssueComment(input: { id: $comment }) {
+        issueComment {
+            id
+        }
+    }
+}

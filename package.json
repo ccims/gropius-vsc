@@ -1,160 +1,445 @@
 {
-  "name": "gropius-vsc",
-  "displayName": "Gropius VS Code Extension",
-  "description": "",
-  "version": "0.0.1",
-  "engines": {
-    "vscode": "^1.95.0"
-  },
-  "categories": [
-    "Other"
-  ],
-  "main": "./out/extension.js",
-  "contributes": {
-    "views": {
-      "explorer": [
-        {
-          "type": "webview",
-          "id": "gropiusComponentVersions",
-          "name": "Gropius Component Versions",
-          "icon": "resources/icons/gropius-component-verison-icon.png"
-        },
-        {
-          "type": "webview",
-          "id": "componentIssues",
-          "name": "Component Issues",
-          "icon": "resources/icons/gropius-component-verison-icon.png"
-        },
-        {
-          "type": "webview",
-          "id": "issueDetails",
-          "name": "Issue Details",
-          "icon": "resources/icons/gropius-component-verison-icon.png"
-        }
-      ]
+    "name": "gropius-vsc",
+    "displayName": "Gropius",
+    "description": "Issues of your Gropius components next to the code: browse, edit and link them to lines of a file",
+    "version": "0.1.0",
+    "publisher": "ccims",
+    "license": "MIT",
+    "private": true,
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/ccims/gropius-vsc.git"
     },
-    "menus": {
-      "editor/context": [
-        {
-          "when": "editorHasSelection",
-          "command": "extension.createStandaloneArtifact",
-          "group": "gropius"
-        },
-        {
-          "command": "extension.viewIssueAtCursor",
-          "when": "editorTextFocus",
-          "group": "gropius"
-        }
-      ]
+    "homepage": "https://ccims.github.io/gropius/",
+    "engines": {
+        "vscode": "^1.100.0",
+        "node": ">=22"
     },
-    "commands": [
-      {
-        "command": "extension.moveArtifactIconUp",
-        "title": "Move Artifact Icon Up"
-      },
-      {
-        "command": "extension.viewIssueAtCursor",
-        "title": "View Associated Issues"
-      },
-      {
-        "command": "extension.moveArtifactIconDown",
-        "title": "Move Artifact Icon Down"
-      },
-      {
-        "command": "extension.createStandaloneArtifact",
-        "title": "Create Standalone Artifact"
-      },
-      {
-        "command": "gropius.refreshComponentVersions",
-        "title": "Refresh Component Versions",
-        "icon": "$(refresh)"
-      },
-      {
-        "command": "extension.showComponentIssues",
-        "title": "Show Component Issues"
-      },
-      {
-        "command": "extension.showIssueDetails",
-        "title": "Show Issue Details"
-      },
-      {
-        "command": "extension.rebuildVue",
-        "title": "Rebuild Vue Bundles"
-      },
-      {
-        "command": "extension.createArtefactTemplate",
-        "title": "Gropius: Create Artifact Template"
-      },
-      {
-        "command": "extension.showWorkspaceGraph",
-        "title": "Show Workspace Graph"
-      },
-      {
-        "command": "extension.showIssueGraph",
-        "title": "Show Issue Graph"
-      }
+    "categories": [
+        "Other"
     ],
-    "keybindings": [
-      {
-        "command": "extension.moveArtifactIconUp",
-        "key": "alt+shift+up",
-        "when": "editorTextFocus"
-      },
-      {
-        "command": "extension.moveArtifactIconDown",
-        "key": "alt+shift+down",
-        "when": "editorTextFocus"
-      }
-    ]
-  },
-  "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./ && npm run build:vue",
-    "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint",
-    "lint": "eslint src",
-    "test": "vscode-test",
-    "webpack": "webpack",
-    "build:vue": "webpack --config webpack.config.js",
-    "build:all": "npm run compile && npm run build:vue"
-  },
-  "devDependencies": {
-    "@types/inversify": "^2.0.32",
-    "@types/js-yaml": "^4.0.9",
-    "@types/mocha": "^10.0.9",
-    "@types/node": "20.x",
-    "@types/uuid": "^10.0.0",
-    "@types/vscode": "^1.95.0",
-    "@typescript-eslint/eslint-plugin": "^8.10.0",
-    "@typescript-eslint/parser": "^8.7.0",
-    "@vscode/test-cli": "^0.0.10",
-    "@vscode/test-electron": "^2.4.1",
-    "@vue/compiler-sfc": "^3.5.13",
-    "css-loader": "^7.1.2",
-    "eslint": "^9.13.0",
-    "style-loader": "^4.0.0",
-    "ts-loader": "^9.5.1",
-    "typescript": "^5.6.3",
-    "vue": "^3.5.13",
-    "vue-loader": "^17.4.2",
-    "vue-tsc": "^2.1.10",
-    "webpack": "^5.96.1",
-    "webpack-cli": "^5.1.4"
-  },
-  "dependencies": {
-    "@apollo/client": "^3.12.7",
-    "@gropius/graph-editor": "^0.0.3",
-    "@vscode/codicons": "^0.0.36",
-    "cytoscape": "^3.31.0",
-    "graphql": "^16.10.0",
-    "gropius-vsc": "file:",
-    "inversify": "^6.2.1",
-    "js-yaml": "^4.1.0",
-    "marked": "^15.0.7",
-    "node-fetch": "^3.3.2",
-    "reflect-metadata": "^0.2.2",
-    "sprotty": "^1.4.0",
-    "sprotty-protocol": "^1.4.0",
-    "uuid": "^11.0.5"
-  }
+    "keywords": [
+        "gropius",
+        "issues",
+        "issue tracker",
+        "components"
+    ],
+    "icon": "resources/icon.png",
+    "extensionKind": [
+        "workspace"
+    ],
+    "main": "./out/extension.js",
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": true
+        },
+        "virtualWorkspaces": true
+    },
+    "contributes": {
+        "yamlValidation": [
+            {
+                "fileMatch": ".gropius.yaml",
+                "url": "./resources/schemas/gropius.schema.json"
+            },
+            {
+                "fileMatch": ".gropius-workspace.yaml",
+                "url": "./resources/schemas/gropius-workspace.schema.json"
+            }
+        ],
+        "configuration": {
+            "title": "Gropius",
+            "properties": {
+                "gropius.url": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "machine",
+                    "order": 1,
+                    "markdownDescription": "Address of the Gropius server, for example `https://gropius.example.org`."
+                },
+                "gropius.artefacts.showInEditor": {
+                    "type": "boolean",
+                    "default": true,
+                    "order": 2,
+                    "description": "Mark the lines artefacts of issues refer to in the editor."
+                }
+            }
+        },
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "gropius",
+                    "title": "Gropius",
+                    "icon": "resources/activity-bar.svg"
+                }
+            ]
+        },
+        "views": {
+            "gropius": [
+                {
+                    "id": "gropius.components",
+                    "initialSize": 1,
+                    "name": "Components",
+                    "contextualTitle": "Gropius Components",
+                    "icon": "resources/activity-bar.svg"
+                },
+                {
+                    "id": "gropius.issues",
+                    "initialSize": 2,
+                    "name": "Issues",
+                    "type": "webview",
+                    "contextualTitle": "Gropius Issues",
+                    "icon": "resources/activity-bar.svg",
+                    "when": "gropius.signedIn"
+                },
+                {
+                    "id": "gropius.issue",
+                    "initialSize": 3,
+                    "name": "Issue Details",
+                    "type": "webview",
+                    "contextualTitle": "Gropius Issue Details",
+                    "icon": "resources/activity-bar.svg",
+                    "when": "gropius.signedIn"
+                }
+            ]
+        },
+        "viewsWelcome": [
+            {
+                "view": "gropius.components",
+                "contents": "Set the address of your Gropius server to see the issues of your components.\n[Set Up Gropius](command:gropius.setUp)",
+                "when": "!gropius.configured"
+            },
+            {
+                "view": "gropius.components",
+                "contents": "Sign in to see the issues of your components.\n[Sign In](command:gropius.signIn)",
+                "when": "gropius.configured && !gropius.signedIn"
+            },
+            {
+                "view": "gropius.components",
+                "contents": "No folder of this workspace belongs to a Gropius component yet.\n[Map a Folder](command:gropius.mapFolder)",
+                "when": "gropius.signedIn && !gropius.mapped && workspaceFolderCount != 0"
+            },
+            {
+                "view": "gropius.components",
+                "contents": "Open a folder to see the issues of its components.\n[Open Folder](command:vscode.openFolder)",
+                "when": "gropius.signedIn && workspaceFolderCount == 0"
+            }
+        ],
+        "commands": [
+            {
+                "command": "gropius.setUp",
+                "title": "Set Up Server",
+                "category": "Gropius"
+            },
+            {
+                "command": "gropius.signIn",
+                "title": "Sign In",
+                "category": "Gropius",
+                "enablement": "!gropius.signedIn"
+            },
+            {
+                "command": "gropius.signOut",
+                "title": "Sign Out",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.mapFolder",
+                "title": "Map Folder to Component…",
+                "category": "Gropius",
+                "icon": "$(add)",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.refresh",
+                "title": "Refresh",
+                "category": "Gropius",
+                "icon": "$(refresh)",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.showIssues",
+                "title": "Show Issues",
+                "category": "Gropius",
+                "icon": "$(list-unordered)",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.openComponentInBrowser",
+                "title": "Open Component in Browser",
+                "category": "Gropius",
+                "icon": "$(link-external)",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.createIssue",
+                "title": "New Issue…",
+                "category": "Gropius",
+                "icon": "$(add)",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.openIssue",
+                "title": "Open Issue…",
+                "category": "Gropius",
+                "icon": "$(search)",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.openIssueInBrowser",
+                "title": "Open Issue in Browser",
+                "category": "Gropius",
+                "icon": "$(link-external)",
+                "enablement": "gropius.signedIn && gropius.issueShown"
+            },
+            {
+                "command": "gropius.issues.openInBrowser",
+                "title": "Open in Browser",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.issues.showGraph",
+                "title": "Show Issue Graph",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.showIssuesAtCursor",
+                "title": "Show Issues of This Line",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.createArtefact",
+                "title": "Create Artefact from Selection…",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.moveArtefactUp",
+                "title": "Move Artefact Up",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn && gropius.editableArtefactAtCursor"
+            },
+            {
+                "command": "gropius.moveArtefactDown",
+                "title": "Move Artefact Down",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn && gropius.editableArtefactAtCursor"
+            },
+            {
+                "command": "gropius.deleteArtefact",
+                "title": "Delete Artefact…",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn && gropius.editableArtefactInFile"
+            },
+            {
+                "command": "gropius.createArtefactTemplate",
+                "title": "Create Artefact Template…",
+                "category": "Gropius",
+                "enablement": "gropius.signedIn"
+            },
+            {
+                "command": "gropius.showWorkspaceGraph",
+                "title": "Show Workspace Graph",
+                "category": "Gropius",
+                "icon": "$(type-hierarchy)",
+                "enablement": "gropius.signedIn && gropius.mapped"
+            },
+            {
+                "command": "gropius.showIssueGraph",
+                "title": "Show Issue Graph",
+                "category": "Gropius",
+                "icon": "$(type-hierarchy)",
+                "enablement": "gropius.signedIn && gropius.issueShown"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "gropius.moveArtefactUp",
+                "key": "ctrl+k alt+up",
+                "mac": "cmd+k alt+up",
+                "when": "editorTextFocus && gropius.signedIn && gropius.editableArtefactAtCursor"
+            },
+            {
+                "command": "gropius.moveArtefactDown",
+                "key": "ctrl+k alt+down",
+                "mac": "cmd+k alt+down",
+                "when": "editorTextFocus && gropius.signedIn && gropius.editableArtefactAtCursor"
+            }
+        ],
+        "menus": {
+            "editor/context": [
+                {
+                    "command": "gropius.createArtefact",
+                    "when": "gropius.signedIn && gropius.mapped && editorHasSelection",
+                    "group": "gropius@1"
+                },
+                {
+                    "command": "gropius.showIssuesAtCursor",
+                    "when": "gropius.signedIn && gropius.artefactInFile",
+                    "group": "gropius@2"
+                },
+                {
+                    "command": "gropius.deleteArtefact",
+                    "when": "gropius.signedIn && gropius.editableArtefactInFile",
+                    "group": "gropius@3"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "command": "gropius.mapFolder",
+                    "when": "gropius.signedIn && explorerResourceIsFolder",
+                    "group": "gropius"
+                }
+            ],
+            "view/title": [
+                {
+                    "command": "gropius.showWorkspaceGraph",
+                    "when": "view == gropius.components && gropius.mapped",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "gropius.mapFolder",
+                    "when": "view == gropius.components && gropius.signedIn",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "gropius.refresh",
+                    "when": "view == gropius.components && gropius.signedIn",
+                    "group": "navigation@3"
+                },
+                {
+                    "command": "gropius.signOut",
+                    "when": "view == gropius.components && gropius.signedIn",
+                    "group": "session"
+                },
+                {
+                    "command": "gropius.createIssue",
+                    "when": "view == gropius.issues",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "gropius.openIssue",
+                    "when": "view == gropius.issues",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "gropius.showIssueGraph",
+                    "when": "view == gropius.issue && gropius.issueShown",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "gropius.openIssueInBrowser",
+                    "when": "view == gropius.issue && gropius.issueShown",
+                    "group": "navigation@2"
+                }
+            ],
+            "view/item/context": [
+                {
+                    "command": "gropius.showIssues",
+                    "when": "view == gropius.components && viewItem =~ /^(component|version)$/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "gropius.openComponentInBrowser",
+                    "when": "view == gropius.components && viewItem =~ /^(component|version)$/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "gropius.mapFolder",
+                    "when": "view == gropius.components && viewItem == component && gropius.signedIn",
+                    "group": "mapping"
+                }
+            ],
+            "webview/context": [
+                {
+                    "command": "gropius.issues.showGraph",
+                    "when": "webviewId == 'gropius.issues' && webviewSection == 'issue'",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "gropius.issues.openInBrowser",
+                    "when": "webviewId == 'gropius.issues' && webviewSection == 'issue'",
+                    "group": "navigation@2"
+                }
+            ],
+            "commandPalette": [
+                {
+                    "command": "gropius.issues.openInBrowser",
+                    "when": "false"
+                },
+                {
+                    "command": "gropius.issues.showGraph",
+                    "when": "false"
+                },
+                {
+                    "command": "gropius.showIssues",
+                    "when": "false"
+                },
+                {
+                    "command": "gropius.openComponentInBrowser",
+                    "when": "false"
+                }
+            ]
+        }
+    },
+    "scripts": {
+        "vscode:prepublish": "npm run build -- --mode production",
+        "codegen": "graphql-codegen --config codegen.ts",
+        "build": "npm run codegen && webpack",
+        "watch": "npm run codegen && webpack --watch",
+        "typecheck": "tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.webview.json",
+        "lint": "eslint . && prettier --check .",
+        "format": "prettier --write .",
+        "test": "vitest run",
+        "test:e2e": "node test/e2e/run.mjs",
+        "package": "vsce package --no-dependencies"
+    },
+    "prettier": {
+        "tabWidth": 4,
+        "trailingComma": "none",
+        "printWidth": 120
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@graphql-codegen/cli": "^8.0.0",
+        "@graphql-codegen/client-preset": "^7.0.1",
+        "@gropius/graph-editor": "^0.0.5",
+        "@types/node": "^22.20.8",
+        "@types/vscode": "~1.100.0",
+        "@vitejs/plugin-vue": "^6.1.2",
+        "@vscode/codicons": "^0.0.46-24",
+        "@vscode/vsce": "^4.1.1",
+        "@vue/compiler-sfc": "^3.5.48",
+        "@vue/test-utils": "^2.6.0",
+        "css-loader": "^7.1.5",
+        "dompurify": "^3.5.2",
+        "eslint": "^10.17.0",
+        "eslint-config-prettier": "^10.2.0",
+        "eslint-plugin-vue": "^10.14.0",
+        "globals": "^17.15.1",
+        "graphql": "^16.15.0",
+        "jsdom": "^29.1.1",
+        "marked": "^18.4.4",
+        "playwright-core": "^1.66.1",
+        "prettier": "^3.10.3",
+        "reflect-metadata": "^0.2.2",
+        "sprotty": "^1.5.0",
+        "sprotty-protocol": "^1.5.0",
+        "style-loader": "^4.0.0",
+        "ts-loader": "^9.6.2",
+        "typescript": "~5.9.3",
+        "typescript-eslint": "^8.77.0",
+        "vitest": "^5.1.2",
+        "vue": "^3.5.48",
+        "vue-loader": "^17.4.2",
+        "vue-tsc": "^3.4.5",
+        "webpack": "^5.114.4",
+        "webpack-cli": "^8.0.0",
+        "yaml": "^2.9.1"
+    }
 }
