@@ -52,5 +52,30 @@ export default [
             assert.equal(await element(signedOut, "Shop").count(), 0);
             assert.equal(await window.offersCommand("Gropius: Show Issue Graph"), false);
         }
+    },
+    {
+        name: "a graph that is still loading comes back after a reload",
+        only: "mock",
+        async run({ window, signIn, mock }) {
+            const { page } = window;
+            const { title } = mock.fixtures.checkout;
+            await signIn();
+            await window.expandView("Issues");
+            await window.view("Components").getByText("Shop frontend").first().click();
+            await (await window.webview("issues")).getByText(title).click();
+            const query = mock.hold("graphIssue");
+            await window.view("Issue Details").getByRole("button", { name: "Show Issue Graph" }).click();
+            const neutralTab = page.getByRole("tab", { name: "Issue Graph" });
+            await neutralTab.waitFor();
+            await query.received;
+
+            await window.runCommand("Developer: Reload Window");
+            await window.view("Components").getByRole("button", { name: "Sign In" }).waitFor();
+            query.release();
+            await neutralTab.waitFor();
+            await signIn();
+            await page.getByRole("tab", { name: title }).waitFor();
+            await element(await window.webview("graph"), "Shop backend: 1 × Bug, open").waitFor();
+        }
     }
 ];

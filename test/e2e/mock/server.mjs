@@ -18,6 +18,8 @@ export async function startMock() {
     const { routes: loginRoutes, accessTokens } = createLogin();
     /** @type {{ operation: string | undefined, variables: Record<string, unknown>, errors: string[] }[]} */
     const requests = [];
+    /** What to do before a query is answered, by its name @type {Map<string, () => Promise<void>>} */
+    const held = new Map();
 
     /** @type {Record<string, (request: import("node:http").IncomingMessage, url: URL) => Promise<import("./answers.mjs").Answer>>} */
     const routes = {
@@ -27,6 +29,8 @@ export async function startMock() {
             if (!accessTokens.has(request.headers.authorization?.replace(/^Bearer /i, ""))) {
                 return json({ errors: [{ message: "Invalid jwt", extensions: { status: 403 } }] });
             }
+            const operation = operationName ?? /^\s*(?:query|mutation)\s+(\w+)/m.exec(query)?.[1];
+            await held.get(operation)?.();
             const result = await graphql({
                 schema,
                 source: query,
@@ -36,7 +40,7 @@ export async function startMock() {
                 fieldResolver
             });
             requests.push({
-                operation: operationName ?? /^\s*(?:query|mutation)\s+(\w+)/m.exec(query)?.[1],
+                operation,
                 variables: variables ?? {},
                 errors: (result.errors ?? []).map(({ message }) => message)
             });
@@ -62,6 +66,27 @@ export async function startMock() {
         fixtures,
         /** All GraphQL requests until now */
         requests,
+        /**
+         * Lets a query wait for its answer like with a slow server
+         *
+         * @param {string} operation
+         * @returns {{ received: Promise<void>, release: () => void }} `received` once the server got the query
+         */
+        hold(operation) {
+            const received = Promise.withResolvers();
+            const released = Promise.withResolvers();
+            held.set(operation, () => {
+                received.resolve(undefined);
+                return released.promise;
+            });
+            return {
+                received: received.promise,
+                release() {
+                    held.delete(operation);
+                    released.resolve(undefined);
+                }
+            };
+        },
         /** The next request with an old token is refused */
         expireTokens: () => accessTokens.clear(),
         stop: () => {

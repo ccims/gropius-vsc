@@ -40,6 +40,7 @@ function registerPanel(
     title: string,
     createSource: (key: string) => GraphSource
 ): (key: string) => void {
+    const { subscriptions, workspaceState } = services.context;
     let current: GraphPanel | undefined;
     const open = (panel: vscode.WebviewPanel, key: string) => {
         const opened = new GraphPanel(services, panel, title, { key, source: createSource(key) });
@@ -50,18 +51,21 @@ function registerPanel(
             }
         });
     };
-    services.context.subscriptions.push(
+    subscriptions.push(
         vscode.window.registerWebviewPanelSerializer(viewType, {
             async deserializeWebviewPanel(panel: vscode.WebviewPanel, state: GraphState | undefined) {
-                if (state === undefined) {
+                // the webview only has a state once it has shown a graph, which may be missing or that of another issue
+                const key = workspaceState.get<string>(viewType) ?? state?.key;
+                if (key === undefined) {
                     panel.dispose();
                 } else {
-                    open(panel, state.key);
+                    open(panel, key);
                 }
             }
         })
     );
     return (key) => {
+        void workspaceState.update(viewType, key);
         if (current === undefined) {
             open(vscode.window.createWebviewPanel(viewType, title, vscode.ViewColumn.Active), key);
         } else {
