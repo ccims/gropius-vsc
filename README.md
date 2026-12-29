@@ -86,7 +86,7 @@ With SSH, containers, WSL or Visual Studio Code in the browser, the extension ru
 ## Troubleshooting
 
 - **The server is too old for this extension**: its login service does not know programs like this extension yet (the client `gropius-native-client`), an administrator has to update Gropius.
-- **The server has another address**: use exactly the address its pages have in the browser, not another name or port of the same server.
+- **The server does not accept a sign-in at its address**: use exactly the address its pages have in the browser, not another name or port of the same server.
 - **The browser shows a connection error after the login**: the sign-in has ended, for example because the window was reloaded, or the browser cannot reach Visual Studio Code. Start the sign-in again and choose _use a code instead_ in its notification.
 - **In a remote window, the server is not found**: see [Remote windows](#remote-windows).
 - **You have to sign in again after a break**: the server ends a session that is not used for some time (by default two hours). It does not take long while you are still logged in to Gropius in the browser.

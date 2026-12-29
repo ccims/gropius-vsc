@@ -86,7 +86,8 @@ export async function checkClient(url: string): Promise<void> {
     }
     const address = loginPageServer(response.headers.get("location"), url);
     if (address !== undefined && address !== url) {
-        throw new Error(`The Gropius server at ${url} has another address: ${address}. Use that one`);
+        // VS Code cuts off the end of long messages
+        throw new Error(`Use the address ${address}. The Gropius server does not accept a sign-in at ${url}`);
     }
 }
 

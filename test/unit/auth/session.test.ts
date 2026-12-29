@@ -205,7 +205,9 @@ describe("sign-in with the browser", () => {
         const url = gropius.url.replace("127.0.0.1", "localhost");
         await workspace.getConfiguration("gropius").update("url", url);
         await commands.executeCommand("gropius.signIn");
-        expect(showError.mock.lastCall![0]).toContain(`${url} has another address: ${gropius.url}`);
+        expect(showError.mock.lastCall![0]).toContain(
+            `Use the address ${gropius.url}. The Gropius server does not accept a sign-in at ${url}`
+        );
         expect(open).not.toHaveBeenCalled();
     });
 });
