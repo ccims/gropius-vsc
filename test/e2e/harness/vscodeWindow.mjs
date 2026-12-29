@@ -119,6 +119,25 @@ export class VscodeWindow {
         throw new Error(`The webview "${bundle}" is not shown`);
     }
 
+    /**
+     * Opens the context menu of something in a webview.
+     *
+     * VS Code closes a menu when its window loses the focus. The first click into a webview moves the focus there, but
+     * the webview is another process: on a busy machine, VS Code opens the menu before it notices that, and closes it at
+     * once. So the webview gets the focus with an ordinary click first.
+     *
+     * @param {import("playwright-core").Locator} target
+     * @param {import("playwright-core").Locator} harmless something in the same webview where a click only moves the focus
+     */
+    async openWebviewMenu(target, harmless) {
+        await harmless.click();
+        await this.page.waitForFunction(() => document.activeElement?.tagName === "IFRAME");
+        await target.click({ button: "right" });
+        const menu = this.page.locator(".monaco-menu");
+        await menu.waitFor();
+        return menu;
+    }
+
     /** Opens a file of the workspace in the editor @param {string} file its path or name */
     async openFile(file) {
         await this.page.keyboard.press("Control+P");
@@ -131,9 +150,16 @@ export class VscodeWindow {
         await this.page.getByRole("tab", { name: path.basename(file) }).waitFor();
     }
 
-    /** @param {string | RegExp} text */
+    /**
+     * A notification that has arrived: while it still slides in, it can move away between the press and the release of
+     * the mouse button, and the click is lost.
+     *
+     * @param {string | RegExp} text
+     */
     notification(text) {
-        return this.page.locator(".notifications-toasts .monaco-list-row").filter({ hasText: text });
+        return this.page
+            .locator(".notification-toast.notification-fade-in-done .monaco-list-row")
+            .filter({ hasText: text });
     }
 
     /**

@@ -22,8 +22,7 @@ export default [
             const row = issues.locator(".issue-row").first();
             await row.waitFor();
             await window.screenshot("issues");
-            await row.click({ button: "right" });
-            const menu = window.page.locator(".monaco-menu");
+            const menu = await window.openWebviewMenu(row, issues.getByPlaceholder("Search issues"));
             await menu.getByText("Show Issue Graph").waitFor();
             await window.screenshot("issues-menu");
             // right after it opened, the menu ignores clicks

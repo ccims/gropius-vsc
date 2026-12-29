@@ -47,4 +47,4 @@ export default [
 ];
 ```
 
-`window` is a `VscodeWindow` (`test/e2e/harness/vscodeWindow.mjs`). It runs commands, answers quick picks and input boxes, opens files and views, and finds the content of a webview; `window.page` is the page of Playwright for everything else.
+`window` is a `VscodeWindow` (`test/e2e/harness/vscodeWindow.mjs`). It runs commands, answers quick picks and input boxes, opens files and views, finds the content of a webview and opens its context menus; `window.page` is the page of Playwright for everything else.
